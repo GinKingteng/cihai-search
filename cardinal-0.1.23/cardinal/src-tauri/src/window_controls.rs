@@ -118,11 +118,11 @@ pub fn toggle_main_window_impl(app: &AppHandle) {
     }
 }
 
-/// 让主窗口像 Spotlight 一样：在任意桌面、任意应用上面都能直接出现。
+/// 让主窗口在任意桌面都能直接出现，但不置顶。
 ///
-/// 只设 MoveToActiveSpace 不够——窗口跟着当前桌面走，但切到别的应用时它还是会被压在下面，
-/// 而且系统仍可能先做一次桌面切换。这里改成 CanJoinAllSpaces：窗口在所有桌面同时存在，
-/// 再抬到浮动层，唤起时直接压在别的窗口上，不需要抢焦点、也不切桌面。
+/// MoveToActiveSpace 会让系统先把桌面切过去（用户感受到的就是「被甩回原来的桌面」），
+/// 所以改用 CanJoinAllSpaces：窗口在每个 Space 里都存在，按快捷键唤起时它就出现在你当前
+/// 这个桌面上。窗口层级保持默认——置顶会挡住系统设置之类的窗口，不是这里该做的事。
 #[cfg(target_os = "macos")]
 pub fn make_follow_active_space<R: Runtime>(window: &WebviewWindow<R>) {
     use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
@@ -138,8 +138,6 @@ pub fn make_follow_active_space<R: Runtime>(window: &WebviewWindow<R>) {
             | NSWindowCollectionBehavior::CanJoinAllSpaces
             | NSWindowCollectionBehavior::FullScreenAuxiliary;
         ns_window.setCollectionBehavior(behavior);
-        // NSFloatingWindowLevel = 3：压住普通应用窗口
-        ns_window.setLevel(3);
     }
     info!("Main window floats on every Space");
 }
@@ -149,21 +147,10 @@ pub fn make_follow_active_space<R: Runtime>(_window: &WebviewWindow<R>) {}
 
 /// 打开「完全磁盘访问」设置页。
 ///
-/// 两件事必须一起做：
-/// 1. 先把主窗口降回普通层级。窗口现在是 floating（浮在所有应用之上），
-///    不降级的话系统设置会被它盖住，看起来就是「点了按钮、设置没出来」。
-/// 2. 用 spawn 而不是 output —— 插件的实现是 `Command::output()`，会一直等 `open` 退出，
-///    系统设置启动慢的时候界面就卡在那里了。
+/// 用 spawn 而不是 output —— 插件的实现是 `Command::output()`，会一直等 `open` 退出，
+/// 系统设置启动慢的时候界面就卡在那里了。
 pub fn open_full_disk_access_settings<R: Runtime>(window: &WebviewWindow<R>) {
-    // 必须在主线程调用；调用方负责投递（见 commands.rs 里的同名命令）。
-    #[cfg(target_os = "macos")]
-    unsafe {
-        use objc2_app_kit::NSWindow;
-        if let Ok(ptr) = window.ns_window() {
-            let ns_window = &*(ptr as *const NSWindow);
-            ns_window.setLevel(0); // NSNormalWindowLevel
-        }
-    }
+    let _ = window;
 
     if let Err(error) = std::process::Command::new("open")
         .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
