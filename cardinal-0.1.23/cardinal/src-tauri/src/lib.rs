@@ -148,6 +148,11 @@ pub fn run() -> Result<()> {
         .build(tauri::generate_context!())
         .expect("error while running tauri application");
 
+    // 窗口跟着当前桌面走：从别的 Space 按快捷键唤起时，不要把人甩回原来的桌面
+    if let Some(window) = app.get_webview_window("main") {
+        window_controls::make_follow_active_space(&window);
+    }
+
     let db_path = DB_PATH
         .get_or_try_init(|| app.path().app_config_dir().map(|p| p.join("cardinal.db")))
         .expect("Failed to initialize database path");
