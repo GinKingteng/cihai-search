@@ -7,6 +7,7 @@ import { CHANGELOG } from '../constants/changelog';
 import {
   eventToAccelerator,
   formatAccelerator,
+  getActiveShortcut,
   getConfiguredShortcut,
   registerQuickLaunch,
   saveConfiguredShortcut,
@@ -756,7 +757,14 @@ export function PreferencesOverlay({
                       请按下新的组合键（Esc 取消）
                     </span>
                   ) : (
-                    <kbd className="preferences-shortcut__kbd">{formatAccelerator(shortcutAccel)}</kbd>
+                    <>
+                      <kbd className="preferences-shortcut__kbd">{formatAccelerator(shortcutAccel)}</kbd>
+                      {getActiveShortcut() ? null : (
+                        <span className="preferences-hint preferences-hint--inline">
+                          目前没注册上，可能被别的程序占用了，换一个试试
+                        </span>
+                      )}
+                    </>
                   )}
                   <button
                     type="button"

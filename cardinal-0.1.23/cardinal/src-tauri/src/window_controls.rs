@@ -10,6 +10,9 @@ pub enum WindowToggle {
 }
 
 pub fn activate_window<R: Runtime>(window: &WebviewWindow<R>) {
+    // 每次唤起前都确认一次：窗口要跟着当前桌面出现，别把人甩回原来的 Space
+    make_follow_active_space(window);
+
     if let Ok(true) = window.is_minimized()
         && let Err(err) = window.unminimize()
     {
@@ -108,3 +111,32 @@ pub fn toggle_main_window_impl(app: &AppHandle) {
         warn!("Toggle requested but main window is unavailable");
     }
 }
+
+/// 让主窗口像 Spotlight 一样：在任意桌面、任意应用上面都能直接出现。
+///
+/// 只设 MoveToActiveSpace 不够——窗口跟着当前桌面走，但切到别的应用时它还是会被压在下面，
+/// 而且系统仍可能先做一次桌面切换。这里改成 CanJoinAllSpaces：窗口在所有桌面同时存在，
+/// 再抬到浮动层，唤起时直接压在别的窗口上，不需要抢焦点、也不切桌面。
+#[cfg(target_os = "macos")]
+pub fn make_follow_active_space<R: Runtime>(window: &WebviewWindow<R>) {
+    use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+
+    let Ok(ptr) = window.ns_window() else {
+        warn!("ns_window unavailable; skip collection behavior setup");
+        return;
+    };
+
+    unsafe {
+        let ns_window = &*(ptr as *const NSWindow);
+        let behavior = ns_window.collectionBehavior()
+            | NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::FullScreenAuxiliary;
+        ns_window.setCollectionBehavior(behavior);
+        // NSFloatingWindowLevel = 3：压住普通应用窗口
+        ns_window.setLevel(3);
+    }
+    info!("Main window floats on every Space");
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn make_follow_active_space<R: Runtime>(_window: &WebviewWindow<R>) {}

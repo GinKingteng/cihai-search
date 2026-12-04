@@ -38,10 +38,15 @@ export interface RegisterResult {
   error?: string;
 }
 
+// macOS 上插件多数情况只回调 Pressed，Windows/Linux 可能两者都给；
+// 所以两种状态都当成一次按下，再用时间窗去重，避免按一下切两次。
+let lastTriggerAt = 0;
 const handler = (event: { state: string }) => {
-  if (event.state === 'Released') {
-    void invoke('toggle_main_window');
-  }
+  if (event.state !== 'Pressed' && event.state !== 'Released') return;
+  const now = Date.now();
+  if (now - lastTriggerAt < 300) return;
+  lastTriggerAt = now;
+  void invoke('toggle_main_window');
 };
 
 /**
