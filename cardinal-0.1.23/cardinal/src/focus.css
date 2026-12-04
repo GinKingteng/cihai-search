@@ -1,0 +1,43 @@
+/* 键盘焦点可见性（P1-3）
+   全局 button{outline:none} 会压掉 UA 默认环，这里按控件形态补齐，
+   并统一用不透明 accent（白底 4.28:1 / 深底 3.6:1，过 3:1）。 */
+
+/* 搜索框是 Tab 第一站：整条输入区只包一圈 1px 不透明强调环。
+   启动即聚焦，之前容器 2px + 输入框 2px 两层叠加，等于工具栏常驻蓝框。 */
+.search-bar:focus-within {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  border-radius: 6px;
+}
+
+#search-input:focus-visible {
+  outline: none;
+}
+
+.sidebar__item:focus-visible,
+.sidebar__item.is-quick:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.mini-chip:focus-visible,
+.tf-clear:focus-visible,
+.tf-pill:focus-visible,
+.status-action:focus-visible,
+.state-action:focus-visible,
+.tb-icon:focus-visible,
+.status-tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* 面板 chip 统一正 offset：深色环对比 3.60 达标（-2 时只有 2.83）。
+   .tfp-scroll 上下留 10/16px 内边距，首末行 +1px 环不会被裁——以实机 Tab 复核。 */
+.tfp-chip:focus-visible,
+.tfp-all:focus-visible,
+.type-filter-panel__custom-add:focus-visible,
+.type-filter-panel__custom-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  /* 聚焦滚入时给焦点环留 4px，避免贴着滚动容器边缘被切 */
+  scroll-margin-block: 4px;
+}

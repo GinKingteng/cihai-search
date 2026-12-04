@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+._*
+
+# 构建产物（体积大，可用构建.py 重新生成）
+cardinal-0.1.23/target/
+cardinal-0.1.23/cardinal/src-tauri/target/
+cardinal-0.1.23/cardinal/dist/
+cardinal-0.1.23/cardinal/node_modules/
+node_modules/
+dist/
+*.dmg
+
+# 本地缓存与中间文件
+cardinal-0.1.23/search-cache/
+cardinal-0.1.23/.attic/
+__pycache__/
+*.pyc
