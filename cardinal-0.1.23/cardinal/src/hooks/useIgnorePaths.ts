@@ -4,12 +4,13 @@ import { useStoredState } from './useStoredState';
 const STORAGE_KEY = 'cardinal.ignorePaths';
 // 默认清单升级时用：老用户保存过的清单会缺新项，按版本合并一次
 const DEFAULTS_VERSION_KEY = 'cardinal.ignorePaths.defaultsVersion';
+// 6：外接盘进入默认索引（网络盘在 fswalk 里按挂载类型跳过）。
 // 5：默认清单补回 ~/Library（微信/QQ 走白名单例外）。
 // 之前存过 4 的机器上，~/Library 整块进了索引——十几万条应用缓存，
 // 表现为列表里全是 Containers 里的 .js / 百分号编码文件名。
-const DEFAULTS_VERSION = '5';
+const DEFAULTS_VERSION = '6';
 // Ignore generated, disposable, or high-churn macOS paths by default:
-// - `/Volumes` can include external drives and network mounts that are large or slow to traverse.
+// - Network mounts are skipped by fswalk (by filesystem type) so /Volumes can stay in scope.
 // - `~/Library/CloudStorage` can contain cloud stubs that trigger downloads or network I/O.
 // - `~/Library/Biome` stores system suggestions/activity data rather than user-authored files.
 // - `~/Library/Caches`, `~/Library/Logs`, and `~/Library/Metadata` are cache/log/metadata stores rather than user-authored files.
@@ -40,10 +41,9 @@ const DEFAULT_IGNORE_PATHS = [
   '/Library/Audio',
   // 包管理器与开发工具链
   '/opt/homebrew',
-  // 运行时与挂载
+  // 运行时与挂载（外接盘要能搜到，所以不再整块排除 /Volumes）
   '/private/var',
   '/private/tmp',
-  '/Volumes',
   // 用户侧缓存与元数据
   '~/Library/Caches',
   '~/Library/Logs',
@@ -94,10 +94,12 @@ export function useIgnorePaths() {
         ignorePaths.includes('/Volumes') ||
         ignorePaths.includes('~/Library/Caches');
       if (looksLikeOldDefaults) {
-        // 默认应排除 ~/Library（微信/字体走白名单例外）；缺了就补回来
-        const withLibrary = ignorePaths.includes('~/Library')
-          ? ignorePaths
-          : [...ignorePaths, '~/Library'];
+        // 退役的旧默认项：这些以前是「默认排除」，现在要搜到它们。
+        // 用户自己主动写进去的路径不会被这里误删，因为清单里只有旧默认值才会命中 looksLikeOldDefaults。
+        const retired = new Set(['/Volumes']);
+        const kept = ignorePaths.filter((item) => !retired.has(item));
+        // 默认应排除 ~/Library（微信/字体/iCloud 走白名单例外）；缺了就补回来
+        const withLibrary = kept.includes('~/Library') ? kept : [...kept, '~/Library'];
         const merged = Array.from(new Set([...withLibrary, ...DEFAULT_IGNORE_PATHS]));
         setIgnorePathsState(cleanPaths(merged));
       }

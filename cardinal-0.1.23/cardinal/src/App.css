@@ -4959,3 +4959,48 @@ button:active:not(:disabled) {
   color: #c0392b;
   margin: 6px 0 0;
 }
+
+/* 高级设置：默认折叠，普通用户不需要打开 */
+.preferences-advanced {
+  border-top: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.07));
+  margin-top: 6px;
+  padding-top: 4px;
+}
+
+.preferences-advanced__summary {
+  align-items: baseline;
+  color: var(--text-secondary, #6b7280);
+  cursor: default;
+  display: flex;
+  font-size: 12px;
+  gap: 10px;
+  list-style: none;
+  padding: 12px 0;
+  user-select: none;
+}
+
+.preferences-advanced__summary::-webkit-details-marker {
+  display: none;
+}
+
+.preferences-advanced__summary::before {
+  content: '›';
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+  transform: translateY(-1px);
+  transition: transform 0.15s ease;
+}
+
+.preferences-advanced[open] > .preferences-advanced__summary::before {
+  transform: rotate(90deg) translateY(-1px);
+}
+
+.preferences-advanced__summary:hover {
+  color: var(--text-primary, #111827);
+}
+
+.preferences-advanced__meta {
+  color: var(--text-tertiary, #9ca3af);
+  font-size: 11px;
+}
