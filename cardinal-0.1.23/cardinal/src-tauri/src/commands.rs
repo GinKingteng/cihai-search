@@ -23,7 +23,7 @@ use search_cache::{SearchOptions, SearchOutcome, SearchResultNode, SlabIndex, Sl
 use search_cancel::CancellationToken;
 use serde::{Deserialize, Serialize};
 use std::{cell::LazyCell, process::Command};
-use tauri::{ActivationPolicy, AppHandle, State};
+use tauri::{ActivationPolicy, AppHandle, Manager, State};
 use tracing::{error, info, warn};
 
 #[derive(Debug, Clone)]
@@ -439,6 +439,19 @@ pub async fn start_logic(watch_root: String, ignore_paths: Vec<String>) {
 #[tauri::command]
 pub async fn hide_main_window(app: AppHandle) {
     hide_main_window_impl(&app);
+}
+
+#[tauri::command]
+pub async fn open_full_disk_access_settings(app: AppHandle) {
+    // 窗口层级是 AppKit 状态，只能主线程改，否则会触发 NSWMWindowCoordinator 的断言直接崩。
+    let handle = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || {
+        if let Some(window) = handle.get_webview_window("main") {
+            crate::window_controls::open_full_disk_access_settings(&window);
+        }
+    }) {
+        error!("Failed to open System Settings: {error:?}");
+    }
 }
 
 #[tauri::command]
