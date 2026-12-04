@@ -10,5 +10,8 @@ rayon = "1"
 memchr = "2.7.4"
 enumn = "0.1.14"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 tempdir = "0.3"
