@@ -3093,6 +3093,21 @@ button:active:not(:disabled) {
   margin-right: 6px;
 }
 
+.preferences-shortcut__kbd {
+  display: inline-block;
+  min-width: 30px;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: -apple-system, 'SF Pro Text', sans-serif;
+  font-size: 12.5px;
+  letter-spacing: .5px;
+  text-align: center;
+  margin-right: 10px;
+}
+
 .preferences-about {
   display: flex;
   flex-direction: column;
@@ -4937,4 +4952,10 @@ button:active:not(:disabled) {
 
 .blocked-rules b {
   color: var(--color-text);
+}
+
+/* 快捷键冲突时的提示：要红，不然用户会以为改成功了 */
+.preferences-hint--error {
+  color: #c0392b;
+  margin: 6px 0 0;
 }

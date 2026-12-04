@@ -5,6 +5,13 @@ import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
 import ThemeSwitcher from './ThemeSwitcher';
 import { CHANGELOG } from '../constants/changelog';
 import {
+  eventToAccelerator,
+  formatAccelerator,
+  getConfiguredShortcut,
+  registerQuickLaunch,
+  saveConfiguredShortcut,
+} from '../utils/globalShortcuts';
+import {
   BLOCKED_GROUPS,
   CHAT_SCOPED_NOTE,
   CHAT_SCOPED_SUFFIXES,
@@ -101,7 +108,6 @@ const SHORTCUTS: Array<[string, string]> = [
   ['⌘C', '复制文件'],
   ['⇧⌘C', '复制路径'],
   ['⌘,', '打开 / 关闭设置'],
-  ['⌘⇧Space', '全局唤起窗口'],
 ];
 
 // 设置是一整页：左边自己的导航，右边对应内容，不再盖住列表。
@@ -127,6 +133,48 @@ export function PreferencesOverlay({
   const { t } = useTranslation();
   const [section, setSection] = useState<SectionKey>('general');
   const [thresholdInput, setThresholdInput] = useState<string>(() => sortThreshold.toString());
+
+  // 全局唤起快捷键：存 localStorage，改了立刻重注册，失败就退回原来的
+  const [shortcutAccel, setShortcutAccel] = useState<string>(() => getConfiguredShortcut());
+  const [recordingShortcut, setRecordingShortcut] = useState(false);
+  const [shortcutError, setShortcutError] = useState<string | null>(null);
+
+  const applyShortcut = useCallback(async (accel: string) => {
+    const previous = getConfiguredShortcut();
+    saveConfiguredShortcut(accel);
+    const result = await registerQuickLaunch(accel);
+    if (!result.ok) {
+      // 注册不上就退回原来的键，别让用户改完发现唤不出来
+      saveConfiguredShortcut(previous);
+      await registerQuickLaunch(previous);
+      setShortcutAccel(previous);
+      setShortcutError(
+        `「${formatAccelerator(accel)}」没能注册成功，一般是已经被系统或别的程序占用了。` +
+          '换一个组合键试试；如果一定要用它，先去「系统设置 → 键盘 → 键盘快捷键」把占用它的功能关掉。',
+      );
+    } else {
+      setShortcutAccel(accel);
+      setShortcutError(null);
+    }
+    setRecordingShortcut(false);
+  }, []);
+
+  useEffect(() => {
+    if (!recordingShortcut) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Escape') {
+        setRecordingShortcut(false);
+        return;
+      }
+      const accel = eventToAccelerator(event);
+      if (!accel) return; // 只按了修饰键，继续等
+      void applyShortcut(accel);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [recordingShortcut, applyShortcut]);
   const [watchRootInput, setWatchRootInput] = useState<string>(() => watchRoot);
   // 忽略清单一拆三：目录、屏蔽后缀、聊天文件开关。
   // 磁盘上仍是同一条清单（含 #blk: / #chat:off 标记），保存时再合回去。
@@ -695,6 +743,38 @@ export function PreferencesOverlay({
 
           {section === 'keys' ? (
             <section className="preferences-section" aria-label="快捷键">
+              <div className="preferences-row">
+                <div className="preferences-row__details">
+                  <p className="preferences-label">全局唤起窗口</p>
+                  <p className="preferences-hint">
+                    在任何应用里按这个组合键，就能把磁海拾贝叫到前面。
+                  </p>
+                </div>
+                <div className="preferences-control">
+                  {recordingShortcut ? (
+                    <span className="preferences-hint preferences-hint--inline">
+                      请按下新的组合键（Esc 取消）
+                    </span>
+                  ) : (
+                    <kbd className="preferences-shortcut__kbd">{formatAccelerator(shortcutAccel)}</kbd>
+                  )}
+                  <button
+                    type="button"
+                    className="preferences-link"
+                    onClick={() => {
+                      setShortcutError(null);
+                      setRecordingShortcut((prev) => !prev);
+                    }}
+                  >
+                    {recordingShortcut ? '取消' : '修改'}
+                  </button>
+                </div>
+              </div>
+
+              {shortcutError ? (
+                <p className="preferences-hint preferences-hint--error">{shortcutError}</p>
+              ) : null}
+
               <div className="preferences-shortcuts">
                 {SHORTCUTS.map(([keys, label]) => (
                   <div className="preferences-shortcut" key={keys}>
