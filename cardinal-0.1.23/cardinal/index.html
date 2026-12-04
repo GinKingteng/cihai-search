@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tauri + React</title>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script>
+      // 兜底：前端如果在启动阶段就崩了，别留一个白窗口——把原因直接摆出来（不黑盒）
+      (function () {
+        function show(kind, detail) {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          var pre = document.createElement('pre');
+          pre.style.cssText =
+            'padding:24px;font:12px/1.7 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#b3261e';
+          pre.textContent = '界面没能启动（' + kind + '）\n\n' + detail + '\n\n把这段文字发给开发者即可定位。';
+          root.appendChild(pre);
+        }
+        window.addEventListener('error', function (e) {
+          show('脚本错误', (e.error && e.error.stack) || e.message || '未知错误');
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          var reason = e.reason || {};
+          show('异步错误', reason.stack || reason.message || String(reason));
+        });
+      })();
+    </script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
