@@ -208,9 +208,6 @@ const DEFAULT_ALLOW_RELATIVE: &[&str] = &[
     "Library/Group Containers/5A4RE8SF68.com.tencent.xinWeChat",
     "Library/Application Support/com.tencent.xinWeChat",
     "Library/Application Support/QQ",
-    // iCloud 云盘：用户的文档大量躺在这里，而整个 ~/Library 是被忽略的。
-    // 少这一条，iCloud 里的文件就永远搜不到——这不是「高级配置」，是基本覆盖。
-    "Library/Mobile Documents",
     // 用户自己装的字体（~/.fonts 与 ~/Library/Fonts）
     "Library/Fonts",
 ];
@@ -369,40 +366,7 @@ fn user_blocked_suffixes(ignore_directories: &[PathBuf]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 网络挂载判定：只看文件系统类型，不看名字。
-/// 掉线的 SMB 会让 readdir 阻塞几十秒，一次就足以让整个索引停住。
-#[cfg(target_os = "macos")]
-fn is_network_mount(path: &Path) -> bool {
-    use std::os::unix::ffi::OsStrExt;
-    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
-        return false;
-    };
-    let mut fs: libc::statfs = unsafe { std::mem::zeroed() };
-    if unsafe { libc::statfs(c_path.as_ptr(), &mut fs) } != 0 {
-        return false;
-    }
-    let fs_type = unsafe { std::ffi::CStr::from_ptr(fs.f_fstypename.as_ptr()) }
-        .to_string_lossy()
-        .to_ascii_lowercase();
-    matches!(
-        fs_type.as_str(),
-        "smbfs" | "afpfs" | "nfs" | "webdav" | "osxfuse" | "macfuse" | "fusefs"
-    )
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_network_mount(_path: &Path) -> bool {
-    false
-}
-
 pub fn should_ignore_path(path: &Path, ignore_directories: &[PathBuf]) -> bool {
-    // ⓪ 外接盘要索引，但网络盘的遍历可能卡死（SMB/NFS 掉线时一次 readdir 等几十秒）。
-    //    只对 /Volumes 下的挂载点判一次类型，开销可忽略。
-    if path.parent().is_some_and(|parent| parent == Path::new("/Volumes")) && is_network_mount(path)
-    {
-        return true;
-    }
-
     // ① 文件级规则：隐藏文件、垃圾文件名、噪音后缀。
     //    这一层对白名单也生效，否则微信目录里的 .DS_Store / .rels 会全漏进来。
     if let Some(name) = path.file_name() {

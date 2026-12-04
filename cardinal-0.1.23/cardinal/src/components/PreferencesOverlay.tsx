@@ -557,14 +557,6 @@ export function PreferencesOverlay({
                 </div>
               </div>
 
-              <details className="preferences-advanced">
-                <summary className="preferences-advanced__summary">
-                  高级设置：索引范围细节
-                  <span className="preferences-advanced__meta">
-                    已跳过 {ignorePathsInput.split('\n').filter(Boolean).length} 个目录 · 屏蔽{' '}
-                    {blockedDraft.length} 种类型
-                  </span>
-                </summary>
               <div className="preferences-row">
                 <div className="preferences-row__details">
                   <p className="preferences-label">不索引的目录</p>
@@ -730,7 +722,6 @@ export function PreferencesOverlay({
                   <p className="preferences-hint preferences-hint--error">{suffixError}</p>
                 ) : null}
               </div>
-              </details>
 
               <div className="preferences-row">
                 <div className="preferences-row__details">
