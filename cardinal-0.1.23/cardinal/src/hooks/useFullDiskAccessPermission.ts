@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  checkFullDiskAccessPermission,
-  requestFullDiskAccessPermission as requestNativeFullDiskAccessPermission,
-} from 'tauri-plugin-macos-permissions-api';
+import { invoke } from '@tauri-apps/api/core';
+import { checkFullDiskAccessPermission } from 'tauri-plugin-macos-permissions-api';
 
 export type FullDiskAccessStatus = 'granted' | 'denied';
 
@@ -62,12 +60,15 @@ export function useFullDiskAccessPermission(): UseFullDiskAccessPermissionResult
   }, [status]);
 
   const requestPermission = useCallback(async () => {
+    // 不用插件的 requestFullDiskAccessPermission：它内部是 Command::output()，
+    // 会一直等 open 退出，系统设置启动慢时界面就像卡死了。
+    // 走自己的命令，顺带把主窗口层级降下来，免得盖住系统设置。
     try {
-      await requestNativeFullDiskAccessPermission();
-    } finally {
-      await refreshStatus();
+      await invoke('open_full_disk_access_settings');
+    } catch (error) {
+      console.error('Failed to open System Settings', error);
     }
-  }, [refreshStatus]);
+  }, []);
 
   return {
     status,
