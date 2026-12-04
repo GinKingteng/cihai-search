@@ -187,7 +187,22 @@ function App() {
     recheck: recheckFullDiskAccess,
   } = useFullDiskAccessPermission();
   // 用户在权限遮罩上点「先看看界面」后，遮罩收起来，改成状态栏里提示
-  const [fdaDismissed, setFdaDismissed] = useState(false);
+  // 用户选过「先看看界面」就记住，下次启动不再拿遮罩挡着（状态栏里会有提示）
+  const [fdaDismissed, setFdaDismissedState] = useState(() => {
+    try {
+      return window.localStorage.getItem('cardinal.fdaDismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setFdaDismissed = useCallback((value: boolean) => {
+    setFdaDismissedState(value);
+    try {
+      window.localStorage.setItem('cardinal.fdaDismissed', value ? '1' : '0');
+    } catch {
+      /* 存不了就算了，下次还会提示 */
+    }
+  }, []);
   // 按文件夹查找：不常用，入口放在条件条里，默认仍是全盘
   const [folderMode, setFolderMode] = useState(false);
   // 文件夹栏的「视觉收起」：收起后筛选仍然生效，只有关掉「按文件夹」才取消筛选
