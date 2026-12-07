@@ -26,7 +26,7 @@ EXE_NAME = "cardinal"          # Cargo 产物名，不改，避免牵动 Rust �
 SIGN_DIR = os.path.expanduser("~/Library/Application Support/流量看板/构建资源/签名")
 SIGN_P12 = os.path.join(SIGN_DIR, "signing.p12")
 SIGN_KC = os.path.join(SIGN_DIR, "临时-filesearch.keychain-db")
-SIGN_PASS = "REDACTED"
+SIGN_PASS = os.environ.get("SIGN_PASS", "")  # 从环境变量读取，不要写进仓库
 SIGN_NAME = "TrafficBoard Local Signing"
 
 
