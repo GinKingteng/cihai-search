@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
+import { invoke } from '@tauri-apps/api/core';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
 import ThemeSwitcher from './ThemeSwitcher';
 import { CHANGELOG } from '../constants/changelog';
@@ -133,6 +135,9 @@ export function PreferencesOverlay({
 }: PreferencesOverlayProps): React.JSX.Element | null {
   const { t } = useTranslation();
   const [section, setSection] = useState<SectionKey>('general');
+  const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'uptodate' | 'available' | 'error'>('idle');
+  const [latestVersion, setLatestVersion] = useState('');
+  const [updateError, setUpdateError] = useState('');
   const [thresholdInput, setThresholdInput] = useState<string>(() => sortThreshold.toString());
 
   // 全局唤起快捷键：存 localStorage，改了立刻重注册，失败就退回原来的
@@ -381,6 +386,41 @@ export function PreferencesOverlay({
   if (!open) {
     return null;
   }
+
+  // 检查更新：先发一次匿名计数（只在用户主动点的时候发），再问 Tauri 有没有新版本。
+  const checkForUpdates = useCallback(async () => {
+    setUpdateState('checking');
+    setUpdateError('');
+    try {
+      let vid = '';
+      try {
+        vid = window.localStorage.getItem('cardinal.installId') ?? '';
+        if (!vid) {
+          vid = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('');
+          window.localStorage.setItem('cardinal.installId', vid);
+        }
+      } catch {
+        vid = '';
+      }
+      if (vid) {
+        const qs = new URLSearchParams({ vid, v: APP_VERSION, os: 'macos' });
+        fetch(`http://www.jianqingteng.com/qingtengfang/api/ping.php?${qs.toString()}`).catch(() => {});
+      }
+
+      const result = await invoke<{ version: string } | null>('check_update');
+      if (result && result.version) {
+        setLatestVersion(result.version);
+        setUpdateState('available');
+      } else {
+        setUpdateState('uptodate');
+      }
+    } catch (err) {
+      setUpdateError(String(err));
+      setUpdateState('error');
+    }
+  }, []);
 
   return (
     <div className="preferences-page" role="region" aria-label="设置">
@@ -879,7 +919,43 @@ export function PreferencesOverlay({
                   <div className="about-row">
                     <span className="about-row__label">数据位置</span>
                     <span className="about-row__value">
-                      索引与配置只存在本机：{APP_DATA_DIR}（不上传、不联网）
+                      索引与配置只存在本机：{APP_DATA_DIR}（不上传文件信息；只有你点「检查更新」时才会连一次官网）
+                    </span>
+                  </div>
+                  <div className="about-row">
+                    <span className="about-row__label">更新</span>
+                    <span className="about-row__value">
+                      <button
+                        type="button"
+                        className="about-update__btn"
+                        onClick={checkForUpdates}
+                        disabled={updateState === 'checking'}
+                      >
+                        {updateState === 'checking' ? '正在检查…' : '检查更新'}
+                      </button>
+                      {updateState === 'uptodate' ? (
+                        <span className="about-update__hint">已是最新版本</span>
+                      ) : null}
+                      {updateState === 'available' ? (
+                        <span className="about-update__hint">
+                          有新版本 {latestVersion}，
+                          <a
+                            className="about-update__link"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              void openUrl('http://www.jianqingteng.com/qingtengfang/app/cihai/download');
+                            }}
+                            href="http://www.jianqingteng.com/qingtengfang/app/cihai/download"
+                          >
+                            去下载
+                          </a>
+                        </span>
+                      ) : null}
+                      {updateState === 'error' ? (
+                        <span className="about-update__hint about-update__hint--error">
+                          检查失败：{updateError}
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                   <div className="about-row">
