@@ -25,7 +25,7 @@ Everything for Windows is fast because it keeps an index. Spotlight is not a fil
 - **Global hotkey** — summon it from anywhere with `⌘ Space` by default, or record your own combination in Preferences.
 - **Stays on your current desktop** — the window opens where you are, including over full-screen apps, instead of dragging you back to another Space.
 - **Ignore rules** — skips caches, thumbnails, package-manager stores, and chat-app media by default, with a visible list you can edit.
-- **No network** — the app makes no outbound requests. There is no telemetry and no update check.
+- **No background network** — nothing is sent while you search. The only request the app can make is when you press "Check for updates" in Settings: version, macOS version, and a random install ID. No filenames, no paths, no search terms. No analytics SDK, no crash reporter.
 
 ## Download
 

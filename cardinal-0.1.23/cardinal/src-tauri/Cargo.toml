@@ -39,6 +39,7 @@ parking_lot = "0.12"
 tauri-plugin-prevent-default = "4"
 tauri-plugin-macos-permissions = "2.3.0"
 tauri-plugin-window-state = "2"
+tauri-plugin-updater = { version = "2", features = ["rustls-tls"] }
 once_cell = { version = "1.20", features = ["parking_lot"] }
 
 cardinal-sdk.path = "../../cardinal-sdk"
