@@ -4959,3 +4959,41 @@ button:active:not(:disabled) {
   color: #c0392b;
   margin: 6px 0 0;
 }
+
+/* 关于页：检查更新 */
+.about-update__btn {
+  margin-right: 10px;
+  padding: 3px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.about-update__btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.about-update__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.about-update__hint {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.about-update__hint--error {
+  color: #c0392b;
+  opacity: 1;
+}
+
+.about-update__link {
+  margin-left: 4px;
+  color: #1a7f5a;
+  text-decoration: underline;
+  cursor: pointer;
+}

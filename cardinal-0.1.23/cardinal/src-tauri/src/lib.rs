@@ -5,6 +5,7 @@ mod quicklook;
 mod search_activity;
 mod sort;
 mod window_controls;
+mod updater;
 
 use anyhow::{Context, Result};
 use background::{
@@ -84,6 +85,7 @@ pub fn run() -> Result<()> {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_macos_permissions::init())
         .plugin(tauri_plugin_window_state::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(move |window, event| {
             if window.label() != "main" {
                 return;
@@ -146,6 +148,8 @@ pub fn run() -> Result<()> {
             copy_files_to_clipboard,
             list_subdirectories,
             volume_name,
+            updater::check_update,
+            updater::current_version,
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application");
