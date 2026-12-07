@@ -16,3 +16,6 @@ cardinal-0.1.23/search-cache/
 cardinal-0.1.23/.attic/
 __pycache__/
 *.pyc
+
+# 交接与内部文档，不公开
+交接文档-给接手AI.md
