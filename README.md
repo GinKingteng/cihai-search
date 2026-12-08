@@ -3,7 +3,7 @@
   <h1>磁海拾贝 · Cihai</h1>
   <p>A local file search for macOS. Everything's speed, with type filters that make sense.</p>
   <p>
-    <a href="https://www.jianqingteng.com/qingtengfang/app/cihai">Download</a> ·
+    <a href="http://www.jianqingteng.com/qingtengfang/app/cihai">Download</a> ·
     <a href="#why-not-spotlight">Why not Spotlight</a> ·
     <a href="#build-from-source">Build from source</a> ·
     <a href="README.zh-CN.md">简体中文</a>
@@ -29,7 +29,7 @@ Everything for Windows is fast because it keeps an index. Spotlight is not a fil
 
 ## Download
 
-**[macOS build (Apple Silicon, macOS 12+)]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/app/cihai)
+**[macOS build (Apple Silicon, macOS 12+)]** — [www.jianqingteng.com/qingtengfang/app/cihai](http://www.jianqingteng.com/qingtengfang/app/cihai)
 
 Version `0.1.0-beta.4`, 5.9 MB.
 
