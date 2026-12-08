@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         ],
       },
       {
-        title: '说明',
+        title: '已知限制',
         items: [
           '默认不自动检查，也不会在后台偷偷联网；只有你自己点按钮才会发生这一次请求',
         ],
