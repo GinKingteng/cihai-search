@@ -4,6 +4,8 @@ import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
+import i18n from '../i18n/config';
+import LanguageSwitcher from './LanguageSwitcher';
 import ThemeSwitcher from './ThemeSwitcher';
 import { CHANGELOG } from '../constants/changelog';
 import {
@@ -53,8 +55,8 @@ const OnOffChoice = ({
 }): React.JSX.Element => (
   <div className="preferences-segmented" role="radiogroup" aria-label={name}>
     {[
-      { label: '关闭', on: false },
-      { label: '开启', on: true },
+      { label: i18n.t('preferences.off'), on: false },
+      { label: i18n.t('preferences.on'), on: true },
     ].map((option) => (
       <button
         key={option.label}
@@ -95,22 +97,22 @@ type PreferencesOverlayProps = {
 
 type SectionKey = 'general' | 'index' | 'keys' | 'changelog' | 'about';
 
-const SECTIONS: Array<{ key: SectionKey; label: string }> = [
-  { key: 'general', label: '常规' },
-  { key: 'index', label: '索引' },
-  { key: 'keys', label: '快捷键' },
-  { key: 'changelog', label: '更新日志' },
-  { key: 'about', label: '关于' },
+const SECTIONS: Array<{ key: SectionKey; labelKey: string }> = [
+  { key: 'general', labelKey: 'preferences.sections.general' },
+  { key: 'index', labelKey: 'preferences.sections.index' },
+  { key: 'keys', labelKey: 'preferences.sections.keys' },
+  { key: 'changelog', labelKey: 'preferences.sections.changelog' },
+  { key: 'about', labelKey: 'preferences.sections.about' },
 ];
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['⌘F', '聚焦搜索框'],
-  ['Space', '快速查看'],
-  ['⌘O', '打开'],
-  ['⌘R', '在 Finder 中显示'],
-  ['⌘C', '复制文件'],
-  ['⇧⌘C', '复制路径'],
-  ['⌘,', '打开 / 关闭设置'],
+  ['⌘F', 'shortcuts.focusSearch'],
+  ['Space', 'shortcuts.quickLook'],
+  ['⌘O', 'shortcuts.open'],
+  ['⌘R', 'shortcuts.reveal'],
+  ['⌘C', 'shortcuts.copyFile'],
+  ['⇧⌘C', 'shortcuts.copyPath'],
+  ['⌘,', 'shortcuts.toggleSettings'],
 ];
 
 // 设置是一整页：左边自己的导航，右边对应内容，不再盖住列表。
@@ -154,10 +156,7 @@ export function PreferencesOverlay({
       saveConfiguredShortcut(previous);
       await registerQuickLaunch(previous);
       setShortcutAccel(previous);
-      setShortcutError(
-        `「${formatAccelerator(accel)}」没能注册成功，一般是已经被系统或别的程序占用了。` +
-          '换一个组合键试试；如果一定要用它，先去「系统设置 → 键盘 → 键盘快捷键」把占用它的功能关掉。',
-      );
+      setShortcutError(t('preferences.keys.error', { key: formatAccelerator(accel) }));
     } else {
       setShortcutAccel(accel);
       setShortcutError(null);
@@ -286,7 +285,7 @@ export function PreferencesOverlay({
       return;
     }
     if (!isValidSuffix(clean)) {
-      setSuffixError('只填后缀字母，例如 bak 或 .db-wal');
+      setSuffixError(t('preferences.index.suffixError'));
       return;
     }
     setBlockedDraft((prev) => addBlockedSuffix(prev, clean));
@@ -325,7 +324,7 @@ export function PreferencesOverlay({
         const selection = await openDialog({
           directory: true,
           multiple,
-          title: multiple ? '选择要跳过的目录（可多选）' : '选择监控目录',
+          title: multiple ? t('preferences.index.pickMulti') : t('preferences.index.pickOne'),
           defaultPath: watchRootInput.trim() || undefined,
         });
         if (!selection) {
@@ -333,8 +332,8 @@ export function PreferencesOverlay({
         }
         return Array.isArray(selection) ? selection : [selection];
       } catch (error) {
-        console.error('打开目录选择器失败', error);
-        setPickError('打不开系统目录选择器，可以直接把路径粘贴到输入框。');
+        console.error('failed to open directory picker', error);
+        setPickError(t('preferences.index.pickerError'));
         return [];
       }
     },
@@ -423,13 +422,13 @@ export function PreferencesOverlay({
   }, []);
 
   return (
-    <div className="preferences-page" role="region" aria-label="设置">
+    <div className="preferences-page" role="region" aria-label={t('preferences.title')}>
       <header className="preferences-page__bar">
-        <h1 className="preferences-page__title">设置</h1>
+        <h1 className="preferences-page__title">{t('preferences.heading')}</h1>
         <div className="preferences-page__bar-actions">
-          {dirty ? <span className="preferences-page__dirty">未保存</span> : null}
+          {dirty ? <span className="preferences-page__dirty">{t('preferences.unsaved')}</span> : null}
           <button className="preferences-reset" type="button" onClick={handleReset}>
-            恢复默认
+            {t('preferences.reset')}
           </button>
           <button
             className="preferences-save"
@@ -437,16 +436,16 @@ export function PreferencesOverlay({
             onClick={handleSave}
             disabled={Boolean(watchRootErrorMessage || ignorePathsErrorMessage)}
           >
-            保存
+            {t('preferences.save')}
           </button>
           <button type="button" className="preferences-close" onClick={onClose}>
-            退出设置
+            {t('preferences.close')}
           </button>
         </div>
       </header>
 
       <div className="preferences-page__body">
-        <nav className="preferences-nav" aria-label="设置分组">
+        <nav className="preferences-nav" aria-label={t('preferences.navLabel')}>
           {SECTIONS.map((item) => (
             <button
               key={item.key}
@@ -455,14 +454,14 @@ export function PreferencesOverlay({
               aria-current={section === item.key ? 'page' : undefined}
               onClick={() => setSection(item.key)}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </nav>
 
         <div className="preferences-page__content">
           {section === 'general' ? (
-            <section className="preferences-section" aria-label="常规">
+            <section className="preferences-section" aria-label={t('preferences.sections.general')}>
               <div className="preferences-row">
                 <p className="preferences-label">{t('preferences.appearance')}</p>
                 <div className="preferences-control">
@@ -471,8 +470,17 @@ export function PreferencesOverlay({
               </div>
               <div className="preferences-row">
                 <div className="preferences-row__details">
+                  <p className="preferences-label">{t('preferences.language')}</p>
+                  <p className="preferences-hint">{t('preferences.languageHint')}</p>
+                </div>
+                <div className="preferences-control">
+                  <LanguageSwitcher className="preferences-language" />
+                </div>
+              </div>
+              <div className="preferences-row">
+                <div className="preferences-row__details">
                   <p className="preferences-label">{t('preferences.trayIcon.label')}</p>
-                  <p className="preferences-hint">开启后在菜单栏留一个图标，关掉窗口也能唤起。</p>
+                  <p className="preferences-hint">{t('preferences.general.trayHint')}</p>
                 </div>
                 <div className="preferences-control">
                   <OnOffChoice
@@ -486,15 +494,15 @@ export function PreferencesOverlay({
           ) : null}
 
           {section === 'index' ? (
-            <section className="preferences-section" aria-label="索引">
+            <section className="preferences-section" aria-label={t('preferences.sections.index')}>
               <div className="preferences-row">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">搜索范围</p>
+                  <p className="preferences-label">{t('preferences.index.scope')}</p>
                   <p className="preferences-hint">
-                    「仅我的文件」只索引你的主目录，应用内部数据整块跳过（微信 / QQ 聊天文件除外，由下面单独控制）；
-                    「整块磁盘」会连系统目录一起索引，条目会多出十几万。
+                    {t('preferences.index.scopeHint1')}
+                    {t('preferences.index.scopeHint2')}
                     <span className="preferences-hint__count">
-                      当前已索引 {scannedFiles.toLocaleString()} 个文件
+                      {t('preferences.index.indexed', { n: scannedFiles.toLocaleString() })}
                     </span>
                   </p>
                 </div>
@@ -502,8 +510,8 @@ export function PreferencesOverlay({
                   <div className="preferences-preset">
                     {(
                       [
-                        { key: 'disk', label: '整块磁盘', root: '/', ignoreLibrary: false },
-                        { key: 'home', label: '仅我的文件', root: '~', ignoreLibrary: true },
+                        { key: 'disk', label: i18n.t('preferences.index.presetDisk'), root: '/', ignoreLibrary: false },
+                        { key: 'home', label: i18n.t('preferences.index.presetHome'), root: '~', ignoreLibrary: true },
                       ] as const
                     ).map((preset) => {
                       const active = preset.ignoreLibrary
@@ -559,15 +567,15 @@ export function PreferencesOverlay({
 
               <div className="preferences-row">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">微信 / QQ 聊天文件</p>
+                  <p className="preferences-label">{t('preferences.index.chatFiles')}</p>
                   <p className="preferences-hint">
-                    开启后能搜到微信、QQ 里收到的文件、图片、视频和发出的附件（含企业微信、飞书、钉钉）。
-                    聊天数据库、缓存、表情包、缩略图不进索引——它们搜到也打不开。
+                    {t('preferences.index.chatHint1')}
+                    {t('preferences.index.chatHint2')}
                   </p>
                 </div>
                 <div className="preferences-control">
                   <OnOffChoice
-                    name="微信 / QQ 聊天文件"
+                    name={t('preferences.index.chatFiles')}
                     value={chatIndexed}
                     onChange={setChatIndexed}
                   />
@@ -576,15 +584,15 @@ export function PreferencesOverlay({
 
               <div className="preferences-row">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">其他应用数据（~/Library）</p>
+                  <p className="preferences-label">{t('preferences.index.library')}</p>
                   <p className="preferences-hint">
-                    关闭时整块跳过 ~/Library（推荐）：里面十几万条缓存与配置，会让「找自己的文件」变慢；
-                    微信、QQ 的聊天文件不受这个开关影响，由上一项单独控制。
+                    {t('preferences.index.libraryHint1')}
+                    {t('preferences.index.libraryHint2')}
                   </p>
                 </div>
                 <div className="preferences-control">
                   <OnOffChoice
-                    name="其他应用数据"
+                    name={t('preferences.index.libraryShort')}
                     value={!ignorePathsInput.split('\n').includes('~/Library')}
                     onChange={(next) => {
                       const rest = ignorePathsInput
@@ -599,9 +607,9 @@ export function PreferencesOverlay({
 
               <div className="preferences-row">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">不索引的目录</p>
+                  <p className="preferences-label">{t('preferences.index.excluded')}</p>
                   <p className="preferences-hint">
-                    每行一个路径，支持 ~。系统目录、缓存、包内部等已默认排除。
+                    {t('preferences.index.excludedHint')}
                   </p>
                 </div>
                 <div className="preferences-control">
@@ -622,10 +630,10 @@ export function PreferencesOverlay({
 
               <div className="preferences-row preferences-row--stack">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">屏蔽的文件类型</p>
+                  <p className="preferences-label">{t('preferences.index.blocked')}</p>
                   <p className="preferences-hint">
-                    这些类型不进索引：用户不会主动去搜，或者搜到也打不开。点标签可以取消屏蔽（该类型恢复可搜），
-                    也可以自己补一个后缀。改动保存后自动重建索引，约一分钟。
+                    {t('preferences.index.blockedHint1')}
+                    {t('preferences.index.blockedHint2')}
                   </p>
                 </div>
                 <div className="blocked-groups">
@@ -644,7 +652,7 @@ export function PreferencesOverlay({
                               type="button"
                               className={`blocked-chip${active ? ' is-on' : ''}`}
                               aria-pressed={active}
-                              title={active ? '点击取消屏蔽' : '点击恢复索引该类型'}
+                              title={active ? t('preferences.index.clickUnblock') : t('preferences.index.clickBlock')}
                               onClick={() => toggleSuffix(suffix, active)}
                             >
                               .{suffix}
@@ -657,12 +665,12 @@ export function PreferencesOverlay({
 
                   <div className="blocked-group">
                     <div className="blocked-group__head">
-                      <span className="blocked-group__label">聊天目录内额外屏蔽</span>
-                      <span className="blocked-group__hint">只在微信 / QQ 目录里生效</span>
+                      <span className="blocked-group__label">{t('preferences.index.groupChat')}</span>
+                      <span className="blocked-group__hint">{t('preferences.index.groupChatHint')}</span>
                     </div>
                     <div className="blocked-group__chips">
                       {CHAT_SCOPED_SUFFIXES.map((suffix) => (
-                        <span key={suffix} className="blocked-chip is-locked" title="固定规则">
+                        <span key={suffix} className="blocked-chip is-locked" title={t('preferences.index.fixedRule')}>
                           .{suffix}
                         </span>
                       ))}
@@ -672,8 +680,8 @@ export function PreferencesOverlay({
                   {customBlocked.length > 0 ? (
                     <div className="blocked-group">
                       <div className="blocked-group__head">
-                        <span className="blocked-group__label">自己补的</span>
-                        <span className="blocked-group__hint">点一下就不屏蔽了</span>
+                        <span className="blocked-group__label">{t('preferences.index.groupCustom')}</span>
+                        <span className="blocked-group__hint">{t('preferences.index.groupCustomHint')}</span>
                       </div>
                       <div className="blocked-group__chips">
                         {customBlocked.map((suffix) => (
@@ -682,7 +690,7 @@ export function PreferencesOverlay({
                             type="button"
                             className="blocked-chip is-on"
                             aria-pressed
-                            title="点击取消屏蔽"
+                            title={t('preferences.index.unblockClick')}
                             onClick={() => toggleSuffix(suffix, true)}
                           >
                             .{suffix}
@@ -699,12 +707,12 @@ export function PreferencesOverlay({
                   {SKIP_DIR_GROUPS.map((group) => (
                     <div className="blocked-group" key={group.id}>
                       <div className="blocked-group__head">
-                        <span className="blocked-group__label">{group.label}（整个目录）</span>
+                        <span className="blocked-group__label">{t('preferences.index.groupDir', { name: group.label })}</span>
                         <span className="blocked-group__hint">{group.hint}</span>
                       </div>
                       <div className="blocked-group__chips">
                         {group.dirs.map((dir) => (
-                          <span key={dir} className="blocked-chip is-locked" title="目录规则，固定生效">
+                          <span key={dir} className="blocked-chip is-locked" title={t('preferences.index.dirRule')}>
                             {dir}/
                           </span>
                         ))}
@@ -714,8 +722,8 @@ export function PreferencesOverlay({
 
                   <div className="blocked-group">
                     <div className="blocked-group__head">
-                      <span className="blocked-group__label">按文件名屏蔽</span>
-                      <span className="blocked-group__hint">名字本身就是机器生成的</span>
+                      <span className="blocked-group__label">{t('preferences.index.groupByName')}</span>
+                      <span className="blocked-group__hint">{t('preferences.index.groupByNameHint')}</span>
                     </div>
                     <ul className="blocked-rules">
                       {MACHINE_NAME_RULES.map((rule) => (
@@ -732,8 +740,8 @@ export function PreferencesOverlay({
                     className="preferences-field blocked-tools__input"
                     type="text"
                     value={customSuffix}
-                    placeholder="补充后缀，例如 bak"
-                    aria-label="补充要屏蔽的后缀"
+                    placeholder={t('preferences.index.suffixPlaceholder')}
+                    aria-label={t('preferences.index.suffixLabel')}
                     spellCheck={false}
                     onChange={(event) => {
                       setCustomSuffix(event.target.value);
@@ -747,15 +755,17 @@ export function PreferencesOverlay({
                     }}
                   />
                   <button type="button" className="preferences-link" onClick={handleAddSuffix}>
-                    添加
+                    {t('preferences.index.add')}
                   </button>
-                  <span className="blocked-tools__count">已屏蔽 {blockedDraft.length} 项</span>
+                  <span className="blocked-tools__count">
+                    {t('preferences.index.blockedCount', { n: blockedDraft.length })}
+                  </span>
                   <button
                     type="button"
                     className="preferences-link"
                     onClick={() => setBlockedDraft(restoreDefaultBlocked())}
                   >
-                    恢复默认清单
+                    {t('preferences.index.restoreList')}
                   </button>
                 </div>
                 {suffixError ? (
@@ -783,25 +793,25 @@ export function PreferencesOverlay({
           ) : null}
 
           {section === 'keys' ? (
-            <section className="preferences-section" aria-label="快捷键">
+            <section className="preferences-section" aria-label={t('preferences.sections.keys')}>
               <div className="preferences-row">
                 <div className="preferences-row__details">
-                  <p className="preferences-label">全局唤起窗口</p>
+                  <p className="preferences-label">{t('preferences.keys.global')}</p>
                   <p className="preferences-hint">
-                    在任何应用里按这个组合键，就能把磁海拾贝叫到前面。
+                    {t('preferences.keys.globalHint')}
                   </p>
                 </div>
                 <div className="preferences-control">
                   {recordingShortcut ? (
                     <span className="preferences-hint preferences-hint--inline">
-                      请按下新的组合键（Esc 取消）
+                      {t('preferences.keys.recording')}
                     </span>
                   ) : (
                     <>
                       <kbd className="preferences-shortcut__kbd">{formatAccelerator(shortcutAccel)}</kbd>
                       {getActiveShortcut() ? null : (
                         <span className="preferences-hint preferences-hint--inline">
-                          目前没注册上，可能被别的程序占用了，换一个试试
+                          {t('preferences.keys.conflict')}
                         </span>
                       )}
                     </>
@@ -814,7 +824,7 @@ export function PreferencesOverlay({
                       setRecordingShortcut((prev) => !prev);
                     }}
                   >
-                    {recordingShortcut ? '取消' : '修改'}
+                    {recordingShortcut ? t('preferences.keys.cancel') : t('preferences.keys.change')}
                   </button>
                 </div>
               </div>
@@ -824,10 +834,10 @@ export function PreferencesOverlay({
               ) : null}
 
               <div className="preferences-shortcuts">
-                {SHORTCUTS.map(([keys, label]) => (
+                {SHORTCUTS.map(([keys, labelKey]) => (
                   <div className="preferences-shortcut" key={keys}>
                     <kbd>{keys}</kbd>
-                    <span>{label}</span>
+                    <span>{t(labelKey)}</span>
                   </div>
                 ))}
               </div>
@@ -835,7 +845,7 @@ export function PreferencesOverlay({
           ) : null}
 
           {section === 'changelog' ? (
-            <section className="preferences-section" aria-label="更新日志">
+            <section className="preferences-section" aria-label={t('preferences.sections.changelog')}>
               <div className="changelog">
                 {CHANGELOG.map((entry, index) => (
                   // 同一版本可能有多条（不同批次），key 里带上序号，避免条目被 React 丢掉
@@ -865,65 +875,63 @@ export function PreferencesOverlay({
           ) : null}
 
           {section === 'about' ? (
-            <section className="preferences-section" aria-label="关于">
+            <section className="preferences-section" aria-label={t('preferences.sections.about')}>
               <div className="preferences-about">
                 <div className="about-hero">
-                  <p className="about-hero__name">{APP_NAME}</p>
+                  <p className="about-hero__name">{t('app.name')}</p>
                   <p className="about-hero__version">
-                    {APP_VERSION} · 非正式版 · {APP_RELEASE_DATE} 发布
+                    {t('preferences.about.versionLine', { version: APP_VERSION, date: APP_RELEASE_DATE })}
                   </p>
-                  <p className="about-hero__tagline">在磁盘之海里，捡出你要的那一枚。</p>
+                  <p className="about-hero__tagline">{t('preferences.about.tagline')}</p>
                 </div>
 
                 <div className="about-rows">
                   <div className="about-row">
-                    <span className="about-row__label">功能</span>
+                    <span className="about-row__label">{t('preferences.about.features')}</span>
                     <span className="about-row__value">
-                      本地全盘搜索文件名、扩展名、路径；按类型与后缀精确筛选；支持排除、位置、大小、修改时间等条件；
-                      常用条件可存为「我的筛选」并拖动排序。
+                      {t('preferences.about.featuresText')}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">版本</span>
+                    <span className="about-row__label">{t('preferences.about.version')}</span>
                     <span className="about-row__value">
-                      {APP_VERSION}（非正式版，功能仍可能变动）
+                      {t('preferences.about.versionText', { version: APP_VERSION })}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">发布时间</span>
+                    <span className="about-row__label">{t('preferences.about.released')}</span>
                     <span className="about-row__value">{APP_RELEASE_DATE}</span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">改造作者</span>
+                    <span className="about-row__label">{t('preferences.about.author')}</span>
                     <span className="about-row__value">{APP_AUTHOR}</span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">上游项目</span>
+                    <span className="about-row__label">{t('preferences.about.upstream')}</span>
                     <span className="about-row__value">
-                      {APP_UPSTREAM}（{APP_LICENSE} 许可），本应用为其改造版本
+                      {t('preferences.about.upstreamText', { upstream: APP_UPSTREAM, license: APP_LICENSE })}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">开源协议</span>
+                    <span className="about-row__label">{t('preferences.about.license')}</span>
                     <span className="about-row__value">
-                      {APP_LICENSE}：允许商用、修改与再分发；分发时需保留版权声明与许可文本。
-                      许可全文随应用附带（Contents/Resources/LICENSE-*）。
+                      {t('preferences.about.licenseText', { license: APP_LICENSE })}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">运行要求</span>
+                    <span className="about-row__label">{t('preferences.about.requirements')}</span>
                     <span className="about-row__value">
-                      Apple Silicon（M1/M2/M3/M4）· macOS 13 及以上 · 需要授予「完全磁盘访问」
+                      {t('preferences.about.requirementsText')}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">数据位置</span>
+                    <span className="about-row__label">{t('preferences.about.dataLocation')}</span>
                     <span className="about-row__value">
-                      索引与配置只存在本机：{APP_DATA_DIR}（不上传文件信息；只有你点「检查更新」时才会连一次官网）
+                      {t('preferences.about.dataHint', { dir: APP_DATA_DIR })}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">更新</span>
+                    <span className="about-row__label">{t('preferences.about.update')}</span>
                     <span className="about-row__value">
                       <button
                         type="button"
@@ -931,14 +939,11 @@ export function PreferencesOverlay({
                         onClick={checkForUpdates}
                         disabled={updateState === 'checking'}
                       >
-                        {updateState === 'checking' ? '正在检查…' : '检查更新'}
+                        {updateState === 'checking' ? t('preferences.about.checking') : t('preferences.about.checkUpdate')}
                       </button>
-                      {updateState === 'uptodate' ? (
-                        <span className="about-update__hint">已是最新版本</span>
-                      ) : null}
                       {updateState === 'available' ? (
                         <span className="about-update__hint">
-                          有新版本 {latestVersion}，
+                          {t('preferences.about.newVersion', { version: latestVersion })}
                           <a
                             className="about-update__link"
                             onClick={(e) => {
@@ -947,21 +952,26 @@ export function PreferencesOverlay({
                             }}
                             href="http://www.jianqingteng.com/qingtengfang/app/cihai/download"
                           >
-                            去下载
+                            {t('preferences.about.goDownload')}
                           </a>
+                        </span>
+                      ) : null}
+                      {updateState === 'uptodate' ? (
+                        <span className="about-update__hint about-update__hint--ok">
+                          {t('preferences.about.uptodate')}
                         </span>
                       ) : null}
                       {updateState === 'error' ? (
                         <span className="about-update__hint about-update__hint--error">
-                          检查失败：{updateError}
+                          {t('preferences.about.checkFailed', { message: updateError })}
                         </span>
                       ) : null}
                     </span>
                   </div>
                   <div className="about-row">
-                    <span className="about-row__label">问题反馈</span>
+                    <span className="about-row__label">{t('preferences.about.feedback')}</span>
                     <span className="about-row__value">
-                      把这里的版本号一起发过来，便于定位：{APP_VERSION}
+                      {t('preferences.about.feedbackText', { version: APP_VERSION })}
                     </span>
                   </div>
                 </div>

@@ -60,7 +60,7 @@ async function createTray(): Promise<void> {
   });
   const options: TrayIconOptions = {
     id: TRAY_ID,
-    tooltip: '磁海拾贝',
+    tooltip: i18n.t('app.name'),
     icon: (await defaultWindowIcon()) ?? undefined,
     menu,
   };

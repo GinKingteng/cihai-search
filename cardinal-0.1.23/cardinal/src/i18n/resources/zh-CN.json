@@ -91,7 +91,8 @@
         "disabled": "完全磁盘访问权限已禁用。"
       },
       "openSettings": "打开系统设置"
-    }
+    },
+    "name": "磁海拾贝"
   },
   "menu": {
     "about": "关于 {{appName}}",
@@ -130,7 +131,98 @@
     },
     "save": "保存",
     "reset": "恢复默认设置",
-    "close": "关闭"
+    "close": "关闭",
+    "off": "关闭",
+    "on": "开启",
+    "unsaved": "未保存",
+    "navLabel": "设置分组",
+    "sections": {
+      "general": "常规",
+      "index": "索引",
+      "keys": "快捷键",
+      "changelog": "更新日志",
+      "about": "关于"
+    },
+    "general": {
+      "trayHint": "开启后在菜单栏留一个图标，关掉窗口也能唤起。"
+    },
+    "about": {
+      "tagline": "在磁盘之海里，捡出你要的那一枚。",
+      "features": "功能",
+      "version": "版本",
+      "released": "发布时间",
+      "author": "改造作者",
+      "upstream": "上游项目",
+      "license": "开源协议",
+      "requirements": "运行要求",
+      "dataLocation": "数据位置",
+      "update": "更新",
+      "feedback": "问题反馈",
+      "dataHint": "索引与配置只存在本机：{{dir}}（不上传文件信息；只有你点「检查更新」时才会连一次官网）",
+      "versionLine": "{{version}} · 非正式版 · {{date}} 发布",
+      "featuresText": "本地全盘搜索文件名、扩展名、路径；按类型与后缀精确筛选；支持排除、位置、大小、修改时间等条件；常用条件可存为「我的筛选」并拖动排序。",
+      "versionText": "{{version}}（非正式版，功能仍可能变动）",
+      "upstreamText": "{{upstream}}（{{license}} 许可），本应用为其改造版本",
+      "licenseText": "{{license}}：允许商用、修改与再分发；分发时需保留版权声明与许可文本。许可全文随应用附带（Contents/Resources/LICENSE-*）。",
+      "requirementsText": "Apple Silicon（M1/M2/M3/M4）· macOS 13 及以上 · 需要授予「完全磁盘访问」",
+      "feedbackText": "把这里的版本号一起发过来，便于定位：{{version}}",
+      "checkUpdate": "检查更新",
+      "checking": "正在检查…",
+      "uptodate": "已是最新版本",
+      "newVersion": "有新版本 {{version}}，",
+      "goDownload": "去下载",
+      "checkFailed": "检查失败：{{message}}"
+    },
+    "keys": {
+      "global": "全局唤起窗口",
+      "globalHint": "在任何应用里按这个组合键，就能把磁海拾贝叫到前面。",
+      "recording": "请按下新的组合键（Esc 取消）",
+      "conflict": "目前没注册上，可能被别的程序占用了，换一个试试",
+      "cancel": "取消",
+      "change": "修改",
+      "error": "「{{key}}」没能注册成功，一般是已经被系统或别的程序占用了。换一个组合键试试；如果一定要用它，先去「系统设置 → 键盘 → 键盘快捷键」把占用它的功能关掉。"
+    },
+    "index": {
+      "scope": "搜索范围",
+      "scopeHint1": "「仅我的文件」只索引你的主目录，应用内部数据整块跳过（微信 / QQ 聊天文件除外，由下面单独控制）；",
+      "scopeHint2": "「整块磁盘」会连系统目录一起索引，条目会多出十几万。",
+      "presetDisk": "整块磁盘",
+      "presetHome": "仅我的文件",
+      "chatFiles": "微信 / QQ 聊天文件",
+      "chatHint1": "开启后能搜到微信、QQ 里收到的文件、图片、视频和发出的附件（含企业微信、飞书、钉钉）。",
+      "chatHint2": "聊天数据库、缓存、表情包、缩略图不进索引——它们搜到也打不开。",
+      "library": "其他应用数据（~/Library）",
+      "libraryHint1": "关闭时整块跳过 ~/Library（推荐）：里面十几万条缓存与配置，会让「找自己的文件」变慢；",
+      "libraryHint2": "微信、QQ 的聊天文件不受这个开关影响，由上一项单独控制。",
+      "libraryShort": "其他应用数据",
+      "excluded": "不索引的目录",
+      "excludedHint": "每行一个路径，支持 ~。系统目录、缓存、包内部等已默认排除。",
+      "blocked": "屏蔽的文件类型",
+      "blockedHint1": "这些类型不进索引：用户不会主动去搜，或者搜到也打不开。点标签可以取消屏蔽（该类型恢复可搜），",
+      "blockedHint2": "也可以自己补一个后缀。改动保存后自动重建索引，约一分钟。",
+      "groupChat": "聊天目录内额外屏蔽",
+      "groupChatHint": "只在微信 / QQ 目录里生效",
+      "groupCustom": "自己补的",
+      "groupCustomHint": "点一下就不屏蔽了",
+      "groupByName": "按文件名屏蔽",
+      "groupByNameHint": "名字本身就是机器生成的",
+      "fixedRule": "固定规则",
+      "unblockClick": "点击取消屏蔽",
+      "dirRule": "目录规则，固定生效",
+      "suffixPlaceholder": "补充后缀，例如 bak",
+      "suffixLabel": "补充要屏蔽的后缀",
+      "add": "添加",
+      "blockedCount": "已屏蔽 {{n}} 项",
+      "groupDir": "{{name}}（整个目录）",
+      "restoreList": "恢复默认清单",
+      "suffixError": "只填后缀字母，例如 bak 或 .db-wal",
+      "pickMulti": "选择要跳过的目录（可多选）",
+      "pickOne": "选择监控目录",
+      "pickerError": "打不开系统目录选择器，可以直接把路径粘贴到输入框。",
+      "indexed": "当前已索引 {{n}} 个文件",
+      "clickUnblock": "点击取消屏蔽",
+      "clickBlock": "点击恢复索引该类型"
+    }
   },
   "language": {
     "label": "语言",
@@ -166,5 +258,14 @@
     "errors": {
       "absolute": "每个路径需以“/”或“~”开头。"
     }
+  },
+  "shortcuts": {
+    "focusSearch": "聚焦搜索框",
+    "quickLook": "快速查看",
+    "open": "打开",
+    "reveal": "在 Finder 中显示",
+    "copyFile": "复制文件",
+    "copyPath": "复制路径",
+    "toggleSettings": "打开 / 关闭设置"
   }
 }
