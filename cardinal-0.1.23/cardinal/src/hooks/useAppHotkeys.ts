@@ -8,6 +8,8 @@ import {
 } from '../runtime/tauriEventRuntime';
 import { openResultPath } from '../utils/openResultPath';
 import { useStableEvent } from './useStableEvent';
+import { notify } from '../lib/toast';
+import i18n from '../i18n/config';
 
 type MoveSelectionOptions = {
   extend?: boolean;
@@ -65,6 +67,7 @@ export function useAppHotkeys({
       selectedPaths.forEach((path) => {
         void invoke('open_in_finder', { path });
       });
+      notify(i18n.t('toast.opened'));
       return true;
     }
 
@@ -78,11 +81,17 @@ export function useAppHotkeys({
       event.preventDefault();
       if (event.shiftKey) {
         // ⇧⌘C：复制路径（和右键菜单上写的一致）
-        void navigator.clipboard?.writeText(selectedPaths.join('\n'));
+        void navigator.clipboard
+          ?.writeText(selectedPaths.join('\n'))
+          .then(() => notify(i18n.t('toast.copied')))
+          .catch(() => notify(i18n.t('toast.copyFailed'), 'err'));
       } else {
-        void invoke('copy_files_to_clipboard', { paths: selectedPaths }).catch((error) => {
-          console.error('Failed to copy files to clipboard', error);
-        });
+        void invoke('copy_files_to_clipboard', { paths: selectedPaths })
+          .then(() => notify(i18n.t('toast.copied')))
+          .catch((error) => {
+            console.error('Failed to copy files to clipboard', error);
+            notify(i18n.t('toast.copyFailed'), 'err');
+          });
       }
       return true;
     }

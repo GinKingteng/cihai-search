@@ -268,5 +268,13 @@
     "copyFile": "Copy file",
     "copyPath": "Copy path",
     "toggleSettings": "Open or close settings"
+  },
+  "toast": {
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "saved": "Saved",
+    "resetDone": "Reset to defaults",
+    "opened": "Revealed in Finder",
+    "indexStarted": "Rebuilding index"
   }
 }

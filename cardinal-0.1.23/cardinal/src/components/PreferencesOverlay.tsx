@@ -6,6 +6,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
 import i18n from '../i18n/config';
 import LanguageSwitcher from './LanguageSwitcher';
+import { notify } from '../lib/toast';
 import ThemeSwitcher from './ThemeSwitcher';
 import { CHANGELOG } from '../constants/changelog';
 import {
@@ -370,6 +371,7 @@ export function PreferencesOverlay({
     onWatchConfigChange({ watchRoot: trimmedWatchRoot, ignorePaths: draftIgnoreList });
     setWatchRootInput(trimmedWatchRoot);
     setIgnorePathsInput(parsedIgnorePaths.join('\n'));
+    notify(t('toast.saved'));
   };
 
   const handleReset = (): void => {
@@ -380,6 +382,7 @@ export function PreferencesOverlay({
     setBlockedDraft(restoreDefaultBlocked());
     setChatIndexed(true);
     onReset();
+    notify(t('toast.resetDone'));
   };
 
   if (!open) {
