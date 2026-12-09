@@ -16,6 +16,8 @@ import { FilesTabContent } from './components/FilesTabContent';
 import { PermissionOverlay } from './components/PermissionOverlay';
 import PreferencesOverlay from './components/PreferencesOverlay';
 import StatusBar from './components/StatusBar';
+import ToastHost from './components/Toast';
+import { notify } from './lib/toast';
 import { openPreferences } from './utils/openPreferences';
 import { Sidebar } from './components/Sidebar';
 
@@ -697,7 +699,7 @@ function App() {
           />
           </div>
           </div>
-        </div>
+          </div>
         <StatusBar
           permissionWarning={
             fullDiskAccessStatus === 'denied' && fdaDismissed
@@ -720,7 +722,10 @@ function App() {
           onPreview={() => void toggleQuickLook()}
           onCopyPaths={() => {
             if (selectedPaths.length > 0) {
-              void navigator.clipboard.writeText(selectedPaths.join('\n'));
+              void navigator.clipboard
+                .writeText(selectedPaths.join('\n'))
+                .then(() => notify(t('toast.copied')))
+                .catch(() => notify(t('toast.copyFailed'), 'err'));
             }
           }}
         />
@@ -744,6 +749,7 @@ function App() {
           autoHint="在系统设置里打开开关后会自动继续，不用回来点按钮。"
         />
       )}
+      <ToastHost />
     </>
   );
 }

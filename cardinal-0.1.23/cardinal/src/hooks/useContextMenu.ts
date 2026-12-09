@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Menu } from '@tauri-apps/api/menu';
 import type { MenuItemOptions } from '@tauri-apps/api/menu';
 import { useTranslation } from 'react-i18next';
+import { notify } from '../lib/toast';
 import { openResultPath } from '../utils/openResultPath';
 import { splitPath } from '../utils/path';
 
@@ -23,12 +24,19 @@ export function useContextMenu(
   const { t } = useTranslation();
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
-  const writeClipboard = useCallback((text: string) => {
-    if (!navigator?.clipboard?.writeText) {
-      return;
-    }
-    void navigator.clipboard.writeText(text);
-  }, []);
+  const writeClipboard = useCallback(
+    (text: string) => {
+      if (!navigator?.clipboard?.writeText) {
+        notify(t('toast.copyFailed'), 'err');
+        return;
+      }
+      void navigator.clipboard
+        .writeText(text)
+        .then(() => notify(t('toast.copied')))
+        .catch(() => notify(t('toast.copyFailed'), 'err'));
+    },
+    [t],
+  );
 
   const buildFileMenuItems = useCallback(
     (targetPathsInput: string[]): ContextMenuState['items'] => {
@@ -59,6 +67,7 @@ export function useContextMenu(
             targetPaths.forEach((itemPath) => {
               void invoke('open_in_finder', { path: itemPath });
             });
+            notify(t('toast.opened'));
           },
         },
         { id: 'sep-copy', label: '', separator: true },
@@ -85,9 +94,12 @@ export function useContextMenu(
           label: copyLabel,
           shortcut: '⌘C',
           action: () => {
-            void invoke('copy_files_to_clipboard', { paths: targetPaths }).catch((error) => {
-              console.error('Failed to copy files to clipboard', error);
-            });
+            void invoke('copy_files_to_clipboard', { paths: targetPaths })
+              .then(() => notify(t('toast.copied')))
+              .catch((error) => {
+                console.error('Failed to copy files to clipboard', error);
+                notify(t('toast.copyFailed'), 'err');
+              });
           },
         },
       ];

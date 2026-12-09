@@ -267,5 +267,13 @@
     "copyFile": "复制文件",
     "copyPath": "复制路径",
     "toggleSettings": "打开 / 关闭设置"
+  },
+  "toast": {
+    "copied": "已复制",
+    "copyFailed": "复制失败",
+    "saved": "已保存",
+    "resetDone": "已恢复默认设置",
+    "opened": "已在访达中显示",
+    "indexStarted": "开始重建索引"
   }
 }

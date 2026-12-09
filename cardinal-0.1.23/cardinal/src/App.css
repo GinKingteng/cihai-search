@@ -4997,3 +4997,52 @@ button:active:not(:disabled) {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* 全局提示条：复制 / 保存这类瞬间完成的操作，给一条短暂的反馈 */
+.toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  z-index: 2000;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.toast {
+  min-width: 84px;
+  max-width: 420px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #ffffff;
+  background: rgba(24, 30, 42, 0.92);
+  box-shadow: 0 6px 20px rgba(15, 22, 36, 0.18);
+  animation: toast-in 140ms ease-out;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast--err {
+  background: rgba(150, 46, 38, 0.94);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
