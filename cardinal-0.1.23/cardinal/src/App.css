@@ -2633,10 +2633,8 @@ button:active:not(:disabled) {
 }
 
 .exclude__pop {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 70;
+  position: fixed;
+  z-index: 900;
   width: 340px;
   padding: 12px;
   border: 1px solid var(--color-border);
