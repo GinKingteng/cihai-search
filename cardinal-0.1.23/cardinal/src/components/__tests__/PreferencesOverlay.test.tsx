@@ -1,12 +1,43 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PreferencesOverlay } from '../PreferencesOverlay';
+import zhCN from '../../i18n/resources/zh-CN.json';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
-}));
+const t = (key: string): string =>
+  (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zhCN) as string | undefined) ?? key;
+
+vi.mock('react-i18next', async () => {
+  const zh = (await import('../../i18n/resources/zh-CN.json')).default;
+  const translate = (key: string, options?: Record<string, unknown>): string => {
+    const raw = (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh) as string | undefined) ?? key;
+    return raw.replace(/\{\{(\w+)\}\}/g, (match, name: string) => (options && name in options ? String(options[name]) : match));
+  };
+  return {
+    useTranslation: () => ({
+      t: translate,
+      i18n: { language: 'zh-CN', changeLanguage: vi.fn() },
+    }),
+  };
+});
+
+vi.mock('../../i18n/config', async () => {
+  const zh = (await import('../../i18n/resources/zh-CN.json')).default;
+  const translate = (key: string, options?: Record<string, unknown>): string => {
+    const raw = (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh) as string | undefined) ?? key;
+    return raw.replace(/\{\{(\w+)\}\}/g, (match, name: string) => (options && name in options ? String(options[name]) : match));
+  };
+  return {
+    default: {
+      language: 'zh-CN',
+      t: translate,
+      changeLanguage: vi.fn(),
+      on: vi.fn(),
+      off: vi.fn(),
+    },
+    LANGUAGE_OPTIONS: [{ code: 'zh-CN', label: '简体中文' }],
+    normalizeLanguageTag: (tag: string) => (tag || 'en-US') as string,
+  };
+});
 
 vi.mock('../ThemeSwitcher', () => ({
   __esModule: true,
@@ -59,8 +90,8 @@ describe('PreferencesOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: '索引' }));
     fireEvent.click(screen.getByRole('button', { name: '仅我的文件' }));
 
-    expect(screen.getByLabelText('watchRoot.label')).toHaveValue('~');
-    const ignoreBox = screen.getByLabelText('ignorePaths.label') as HTMLTextAreaElement;
+    expect(screen.getByLabelText('监控根路径')).toHaveValue('~');
+    const ignoreBox = screen.getByLabelText('忽略路径') as HTMLTextAreaElement;
     expect(ignoreBox.value.split('\n')).toContain('~/Library');
 
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
@@ -147,7 +178,7 @@ describe('PreferencesOverlay', () => {
   it('「退出设置」关闭设置', () => {
     const onClose = vi.fn();
     render(<PreferencesOverlay {...baseProps} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: '退出设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -156,7 +187,7 @@ describe('PreferencesOverlay', () => {
     render(<PreferencesOverlay {...baseProps} onWatchConfigChange={onWatchConfigChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: '索引' }));
-    const watchRootInput = screen.getByLabelText('watchRoot.label');
+    const watchRootInput = screen.getByLabelText('监控根路径');
     fireEvent.change(watchRootInput, { target: { value: '/new/root' } });
 
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
@@ -172,7 +203,7 @@ describe('PreferencesOverlay', () => {
     render(<PreferencesOverlay {...baseProps} onWatchConfigChange={onWatchConfigChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: '索引' }));
-    const ignorePathsInput = screen.getByLabelText('ignorePaths.label');
+    const ignorePathsInput = screen.getByLabelText('忽略路径');
     fireEvent.change(ignorePathsInput, { target: { value: '/tmp/one\n/tmp/two' } });
 
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
@@ -197,13 +228,13 @@ describe('PreferencesOverlay', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '索引' }));
-    fireEvent.click(screen.getByRole('button', { name: '恢复默认' }));
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认设置' }));
 
-    expect(screen.getByLabelText('preferences.sortingLimit.label')).toHaveValue(
+    expect(screen.getByLabelText('排序上限')).toHaveValue(
       String(baseProps.defaultSortThreshold),
     );
-    expect(screen.getByLabelText('watchRoot.label')).toHaveValue(baseProps.defaultWatchRoot);
-    expect(screen.getByLabelText('ignorePaths.label')).toHaveValue(
+    expect(screen.getByLabelText('监控根路径')).toHaveValue(baseProps.defaultWatchRoot);
+    expect(screen.getByLabelText('忽略路径')).toHaveValue(
       baseProps.defaultIgnorePaths.join('\n'),
     );
     expect(onReset).toHaveBeenCalledTimes(1);

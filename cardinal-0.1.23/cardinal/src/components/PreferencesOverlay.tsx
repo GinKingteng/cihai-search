@@ -408,7 +408,7 @@ export function PreferencesOverlay({
       }
       if (vid) {
         const qs = new URLSearchParams({ vid, v: APP_VERSION, os: 'macos' });
-        fetch(`http://www.jianqingteng.com/qingtengfang/api/ping.php?${qs.toString()}`).catch(() => {});
+        fetch(`https://www.jianqingteng.com/qingtengfang/api/ping.php?${qs.toString()}`).catch(() => {});
       }
 
       const result = await invoke<{ version: string } | null>('check_update');
@@ -951,9 +951,9 @@ export function PreferencesOverlay({
                             className="about-update__link"
                             onClick={(e) => {
                               e.preventDefault();
-                              void openUrl('http://www.jianqingteng.com/qingtengfang/app/cihai/download');
+                              void openUrl('https://www.jianqingteng.com/qingtengfang/app/cihai/download');
                             }}
-                            href="http://www.jianqingteng.com/qingtengfang/app/cihai/download"
+                            href="https://www.jianqingteng.com/qingtengfang/app/cihai/download"
                           >
                             {t('preferences.about.goDownload')}
                           </a>

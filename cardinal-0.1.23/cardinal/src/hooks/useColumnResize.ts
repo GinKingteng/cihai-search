@@ -5,7 +5,6 @@ import {
   calculateColWidths,
   MAX_COL_WIDTH,
   MIN_COL_WIDTH,
-  resolveVisibleColumns,
 } from '../constants';
 import type { ColumnKey } from '../constants';
 import { startColumnResizeDrag } from './resizeDrag';
@@ -22,15 +21,15 @@ const measureListWidth = (): number => {
   return window.innerWidth;
 };
 
-// getLayoutKey 返回值变了（侧栏开合、切换页签、列表从加载中变为有结果）
-// 说明列表宽度变了，按实际宽度重新铺满。用户手动拖过的列宽在布局不变时保留。
-export function useColumnResize(getLayoutKey: () => string) {
+// getLayoutKey 返回值变了（侧栏开合、切换页签、列表从加载中变为有结果、列显示/顺序变化）
+// 说明列表宽度或列配置变了，按实际宽度重新铺满。用户手动拖过的列宽在布局不变时保留。
+export function useColumnResize(getLayoutKey: () => string, visibleColumns: ColumnKey[]) {
   const initialWidth = measureListWidth();
-  const initialVisible = resolveVisibleColumns(initialWidth);
-  const [visibleColumns, setVisibleColumns] = useState<ColumnKey[]>(initialVisible);
   const [colWidths, setColWidths] = useState<ColumnWidths>(() =>
-    calculateColWidths(initialWidth, initialVisible),
+    calculateColWidths(initialWidth, visibleColumns),
   );
+  const visibleColumnsRef = useRef<ColumnKey[]>(visibleColumns);
+  visibleColumnsRef.current = visibleColumns;
   const lastLayoutKeyRef = useRef<string | null>(null);
   const observedViewportRef = useRef<Element | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
@@ -57,9 +56,7 @@ export function useColumnResize(getLayoutKey: () => string) {
 
   const autoFitColumns = useCallback(() => {
     const width = measureListWidth();
-    const visible = resolveVisibleColumns(width);
-    setVisibleColumns(visible);
-    setColWidths(calculateColWidths(width, visible));
+    setColWidths(calculateColWidths(width, visibleColumnsRef.current));
   }, []);
 
   // 列表容器宽度一变就重算：侧栏开合、文件夹栏开关、窗口缩放都走这里
@@ -95,7 +92,6 @@ export function useColumnResize(getLayoutKey: () => string) {
 
   return {
     colWidths,
-    visibleColumns,
     onResizeStart,
     autoFitColumns,
   };

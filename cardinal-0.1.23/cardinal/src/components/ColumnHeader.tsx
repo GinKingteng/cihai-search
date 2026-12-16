@@ -1,20 +1,29 @@
 import { forwardRef } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { ALL_COLUMNS } from '../constants';
 import type { ColumnKey } from '../constants';
 import type { SortKey, SortState } from '../types/sort';
 import { useTranslation } from 'react-i18next';
 
 const columns: Array<{ key: ColumnKey; labelKey: string; className: string }> = [
   { key: 'filename', labelKey: 'columns.filename', className: 'filename-text' },
+  { key: 'type', labelKey: 'columns.type', className: 'type-text' },
+  { key: 'extension', labelKey: 'columns.extension', className: 'extension-text' },
   { key: 'path', labelKey: 'columns.path', className: 'path-text' },
+  { key: 'fullPath', labelKey: 'columns.fullPath', className: 'fullpath-text' },
   { key: 'size', labelKey: 'columns.size', className: 'size-text' },
   { key: 'modified', labelKey: 'columns.modified', className: 'mtime-text' },
   { key: 'created', labelKey: 'columns.created', className: 'ctime-text' },
 ];
 
+const columnByKey = new Map(columns.map((column) => [column.key, column]));
+
 const sortableColumns: Record<ColumnKey, SortKey> = {
   filename: 'filename',
-  path: 'fullPath',
+  type: 'type',
+  extension: 'extension',
+  path: 'directory',
+  fullPath: 'fullPath',
   size: 'size',
   modified: 'mtime',
   created: 'ctime',
@@ -45,12 +54,13 @@ export const ColumnHeader = forwardRef<HTMLDivElement, ColumnHeaderProps>(
     ref,
   ) => {
     const { t } = useTranslation();
+    const orderedColumns = (visibleColumns ?? ALL_COLUMNS)
+      .map((key) => columnByKey.get(key))
+      .filter((column): column is NonNullable<typeof column> => Boolean(column));
     return (
       <div ref={ref} className="header-row-container">
         <div className="header-row columns" onContextMenu={onContextMenu}>
-          {columns
-            .filter(({ key }) => !visibleColumns || visibleColumns.includes(key))
-            .map(({ key, labelKey, className }) => {
+          {orderedColumns.map(({ key, labelKey, className }) => {
             const label = t(labelKey);
             const sortKey = sortableColumns[key];
             const isActive = sortState?.key === sortKey;

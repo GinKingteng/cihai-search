@@ -2,11 +2,14 @@
 
 // Column width ratios derived from the viewport width percentages.
 export const COL_WIDTH_RATIOS = {
-  filename: 0.25,
-  path: 0.38,
+  filename: 0.22,
+  path: 0.2,
+  type: 0.07,
+  extension: 0.07,
+  fullPath: 0.18,
   size: 0.08,
-  modified: 0.145,
-  created: 0.145,
+  modified: 0.09,
+  created: 0.09,
 } as const;
 
 export type ColumnKey = keyof typeof COL_WIDTH_RATIOS;
@@ -16,18 +19,33 @@ export type ColumnKey = keyof typeof COL_WIDTH_RATIOS;
 export const COL_MIN_WIDTHS: Record<ColumnKey, number> = {
   filename: 240,
   path: 170,
+  type: 84,
+  extension: 96,
+  fullPath: 220,
   size: 84,
   // 「2026-09-21 02:15:16」19 个字符，13px 下需要约 170 才不被省略
   modified: 172,
   created: 172,
 };
 
-const COLUMN_KEYS = Object.keys(COL_WIDTH_RATIOS) as ColumnKey[];
+// 默认列顺序；用户可在设置里调整顺序和显示/隐藏（文件名始终显示）
+export const DEFAULT_COLUMN_ORDER: ColumnKey[] = [
+  'filename',
+  'type',
+  'extension',
+  'path',
+  'fullPath',
+  'size',
+  'modified',
+  'created',
+];
+
+export const COLUMN_KEYS: ColumnKey[] = Object.keys(COL_WIDTH_RATIOS) as ColumnKey[];
 
 // 空间不够时按这个顺序丢列：先丢「创建时间」，再丢「大小」，最后丢「路径」
 export const COLUMN_DROP_ORDER: ColumnKey[] = ['created', 'size', 'path'];
 
-export const ALL_COLUMNS: ColumnKey[] = [...COLUMN_KEYS];
+export const ALL_COLUMNS: ColumnKey[] = [...DEFAULT_COLUMN_ORDER];
 
 // 只给可见列分宽度：先满足各自最小宽度，剩余按比例分；隐藏列保持最小宽度备用
 export const calculateColWidths = (
@@ -56,9 +74,6 @@ export const calculateColWidths = (
   }
   return widths;
 };
-
-// 字段永远全显示；放不下就横向滚动，不靠隐藏列来"解决问题"
-export const resolveVisibleColumns = (_availableWidth: number): ColumnKey[] => [...COLUMN_KEYS];
 
 // 先给每列留够最小宽度，剩下的按比例分；空间实在不够就退回按比例分（可横向滚动）。
 export const calculateInitialColWidths = (windowWidth: number): Record<ColumnKey, number> => {

@@ -1,4 +1,12 @@
-export type SortKey = 'filename' | 'fullPath' | 'size' | 'mtime' | 'ctime';
+export type SortKey =
+  | 'filename'
+  | 'directory'
+  | 'fullPath'
+  | 'type'
+  | 'extension'
+  | 'size'
+  | 'mtime'
+  | 'ctime';
 
 export type SortDirection = 'asc' | 'desc';
 

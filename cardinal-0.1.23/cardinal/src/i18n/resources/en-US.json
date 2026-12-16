@@ -17,10 +17,27 @@
   },
   "columns": {
     "filename": "Filename",
-    "path": "Path",
+    "type": "Type",
+    "extension": "Extension",
+    "path": "Folder",
+    "fullPath": "Full Path",
     "size": "Size",
     "modified": "Modified",
-    "created": "Created"
+    "created": "Created",
+    "types": {
+      "file": "File",
+      "dir": "Folder",
+      "symlink": "Link",
+      "unknown": "Unknown"
+    }
+  },
+  "columnSettings": {
+    "trigger": "Fields",
+    "title": "Show & reorder fields",
+    "hint": "Check fields to show; drag the handle on the left to reorder (Filename is always shown).",
+    "dragLabel": "Drag to reorder",
+    "always": "Always shown",
+    "reset": "Reset fields"
   },
   "sorting": {
     "disabled": "Sorting is disabled. Too many results ({{limit}}+) may impact performance. You can adjust the threshold in Preferences."
@@ -130,6 +147,12 @@
     "sortingLimit": {
       "label": "Sorting limit"
     },
+    "columns": {
+      "hint": "Choose which fields appear in search results, and use the arrows to change their left-to-right order.",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "reset": "Reset fields"
+    },
     "save": "Save",
     "reset": "Restore defaults",
     "close": "Close",
@@ -139,6 +162,7 @@
     "navLabel": "Settings sections",
     "sections": {
       "general": "General",
+      "columns": "Fields",
       "index": "Index",
       "keys": "Shortcuts",
       "changelog": "Changelog",

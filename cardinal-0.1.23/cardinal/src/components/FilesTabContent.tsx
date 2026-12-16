@@ -75,15 +75,16 @@ export function FilesTabContent({
     onScrollSync(left);
   };
 
-  const boundaries: Array<{ key: ColumnKey; left: string }> = [
-    { key: 'filename', left: 'calc(var(--w-filename) - 4px)' },
-    { key: 'path', left: 'calc(var(--w-filename) + var(--w-path) - 4px)' },
-    { key: 'size', left: 'calc(var(--w-filename) + var(--w-path) + var(--w-size) - 4px)' },
-    {
-      key: 'modified',
-      left: 'calc(var(--w-filename) + var(--w-path) + var(--w-size) + var(--w-modified) - 4px)',
-    },
-  ];
+  // 按当前可见列的实际顺序和列宽动态算边界（最后一列不需要热区）
+  const boundaries: Array<{ key: ColumnKey; left: string }> = visibleColumns
+    .slice(0, -1)
+    .map((key, index) => {
+      const prefix = visibleColumns
+        .slice(0, index + 1)
+        .map((columnKey) => `var(--w-${columnKey})`)
+        .join(' + ');
+      return { key, left: `calc(${prefix} - 4px)` };
+    });
 
   return (
     <div className="scroll-area">

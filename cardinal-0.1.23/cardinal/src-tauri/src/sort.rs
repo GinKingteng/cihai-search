@@ -14,7 +14,10 @@ pub struct SortStatePayload {
 #[serde(rename_all = "camelCase")]
 pub enum SortKeyPayload {
     Filename,
+    Directory,
     FullPath,
+    Type,
+    Extension,
     Size,
     Mtime,
     Ctime,
@@ -33,17 +36,27 @@ pub(crate) struct SortEntry {
     node: SearchResultNode,
     path_key: String,
     name_key: String,
+    directory_key: String,
+    extension_key: String,
 }
 
 impl SortEntry {
     pub(crate) fn new(slab_index: SlabIndex, node: SearchResultNode) -> Self {
         let path_key = normalize_path(&node.path);
         let name_key = extract_filename(&node);
+        let directory_key = node
+            .path
+            .parent()
+            .map(normalize_path)
+            .unwrap_or_default();
+        let extension_key = extract_extension(&node, &name_key);
         Self {
             slab_index,
             node,
             path_key,
             name_key,
+            directory_key,
+            extension_key,
         }
     }
 }
@@ -64,6 +77,20 @@ fn extract_filename(node: &SearchResultNode) -> String {
         .unwrap_or_else(|| node.path.to_string_lossy().into_owned())
 }
 
+fn extract_extension(node: &SearchResultNode, name: &str) -> String {
+    // 文件夹没有扩展名；dotfile 和末尾的点也不算
+    if matches!(node.metadata.as_ref().map(|m| m.r#type()), Some(NodeFileType::Dir)) {
+        return String::new();
+    }
+    let Some(dot_index) = name.rfind('.') else {
+        return String::new();
+    };
+    if dot_index == 0 || dot_index + 1 >= name.len() {
+        return String::new();
+    }
+    name[dot_index + 1..].to_lowercase()
+}
+
 fn metadata_numeric(meta: &SlabNodeMetadataCompact, key: SortKeyPayload) -> i64 {
     let Some(meta_ref) = meta.as_ref() else {
         return i64::MIN;
@@ -78,7 +105,11 @@ fn metadata_numeric(meta: &SlabNodeMetadataCompact, key: SortKeyPayload) -> i64 
             .ctime()
             .map(|value| value.get() as i64)
             .unwrap_or(i64::MIN),
-        SortKeyPayload::FullPath | SortKeyPayload::Filename => 0,
+        SortKeyPayload::FullPath
+        | SortKeyPayload::Filename
+        | SortKeyPayload::Directory
+        | SortKeyPayload::Type
+        | SortKeyPayload::Extension => 0,
     }
 }
 
@@ -97,6 +128,22 @@ fn compare_entries(a: &SortEntry, b: &SortEntry, sort: &SortStatePayload) -> Std
             .cmp(&b.path_key)
             .then_with(|| a.name_key.cmp(&b.name_key))
             .then_with(|| type_order(&a.node).cmp(&type_order(&b.node))),
+        SortKeyPayload::Directory => a
+            .directory_key
+            .cmp(&b.directory_key)
+            .then_with(|| a.name_key.cmp(&b.name_key))
+            .then_with(|| type_order(&a.node).cmp(&type_order(&b.node)))
+            .then_with(|| a.path_key.cmp(&b.path_key)),
+        SortKeyPayload::Type => type_order(&a.node)
+            .cmp(&type_order(&b.node))
+            .then_with(|| a.name_key.cmp(&b.name_key))
+            .then_with(|| a.path_key.cmp(&b.path_key)),
+        SortKeyPayload::Extension => a
+            .extension_key
+            .cmp(&b.extension_key)
+            .then_with(|| a.name_key.cmp(&b.name_key))
+            .then_with(|| type_order(&a.node).cmp(&type_order(&b.node)))
+            .then_with(|| a.path_key.cmp(&b.path_key)),
         SortKeyPayload::Filename => a
             .name_key
             .cmp(&b.name_key)
@@ -173,6 +220,57 @@ mod tests {
             vec![0, 1, 2],
             "directories should be listed before files, and files before nodes without metadata"
         );
+    }
+
+    #[test]
+    fn directory_sort_groups_by_parent_path() {
+        let sort_state = SortStatePayload {
+            key: SortKeyPayload::Directory,
+            direction: SortDirectionPayload::Asc,
+        };
+        let mut entries = vec![
+            entry_with_metadata(1, "/z/b.txt", metadata_with_type(NodeFileType::File, 0)),
+            entry_with_metadata(2, "/a/c.txt", metadata_with_type(NodeFileType::File, 0)),
+            entry_with_metadata(0, "/a/b.txt", metadata_with_type(NodeFileType::File, 0)),
+        ];
+
+        sort_entries(&mut entries, &sort_state);
+        let order: Vec<usize> = entries.iter().map(|entry| entry.slab_index.get()).collect();
+        assert_eq!(order, vec![0, 2, 1]);
+    }
+
+    #[test]
+    fn type_sort_puts_directories_before_files() {
+        let sort_state = SortStatePayload {
+            key: SortKeyPayload::Type,
+            direction: SortDirectionPayload::Asc,
+        };
+        let mut entries = vec![
+            entry_with_metadata(1, "/b/readme.txt", metadata_with_type(NodeFileType::File, 0)),
+            entry_with_metadata(0, "/a", metadata_with_type(NodeFileType::Dir, 0)),
+            entry_with_metadata(2, "/c/unknown", SlabNodeMetadataCompact::none()),
+        ];
+
+        sort_entries(&mut entries, &sort_state);
+        let order: Vec<usize> = entries.iter().map(|entry| entry.slab_index.get()).collect();
+        assert_eq!(order, vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn extension_sort_is_case_insensitive_and_then_by_name() {
+        let sort_state = SortStatePayload {
+            key: SortKeyPayload::Extension,
+            direction: SortDirectionPayload::Asc,
+        };
+        let mut entries = vec![
+            entry_with_metadata(1, "/b/z.PDF", metadata_with_type(NodeFileType::File, 0)),
+            entry_with_metadata(2, "/a/b.TXT", metadata_with_type(NodeFileType::File, 0)),
+            entry_with_metadata(0, "/a/a.pdf", metadata_with_type(NodeFileType::File, 0)),
+        ];
+
+        sort_entries(&mut entries, &sort_state);
+        let order: Vec<usize> = entries.iter().map(|entry| entry.slab_index.get()).collect();
+        assert_eq!(order, vec![0, 1, 2]);
     }
 
     #[test]

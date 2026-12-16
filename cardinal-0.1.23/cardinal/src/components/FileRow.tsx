@@ -3,9 +3,11 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { MiddleEllipsisHighlight } from './MiddleEllipsisHighlight';
 import { formatBytes, formatTimestamp } from '../utils/format';
 import type { SearchResultItem } from '../types/search';
+import { ALL_COLUMNS } from '../constants';
 import type { ColumnKey } from '../constants';
 import { startNativeFileDrag } from '../utils/drag';
-import { splitPath } from '../utils/path';
+import { getFileExtension, splitPath } from '../utils/path';
+import { useTranslation } from 'react-i18next';
 
 type FileRowProps = {
   item: SearchResultItem;
@@ -37,6 +39,7 @@ export const FileRow = memo(function FileRow({
   highlightTerms,
   visibleColumns,
 }: FileRowProps): React.JSX.Element {
+  const { t } = useTranslation();
   const pendingSelectRef = useRef<{
     isShift: boolean;
     isMeta: boolean;
@@ -56,6 +59,17 @@ export const FileRow = memo(function FileRow({
   // 0 当作「没有」，否则会显示成 1970-01-01
   const mtimeText = mtimeSec ? formatTimestamp(mtimeSec) : null;
   const ctimeText = ctimeSec ? formatTimestamp(ctimeSec) : null;
+  const extensionText = metadata?.type === 1 ? null : getFileExtension(filename) || null;
+  const typeText =
+    metadata == null
+      ? null
+      : metadata.type === 0
+        ? t('columns.types.file')
+        : metadata.type === 1
+          ? t('columns.types.dir')
+          : metadata.type === 2
+            ? t('columns.types.symlink')
+            : t('columns.types.unknown');
 
   const handleContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -138,6 +152,74 @@ export const FileRow = memo(function FileRow({
     .filter(Boolean)
     .join(' ');
 
+  const columnsToRender =
+    visibleColumns && visibleColumns.length > 0 ? visibleColumns : ALL_COLUMNS;
+
+  const renderCell = (key: ColumnKey): React.ReactNode => {
+    switch (key) {
+      case 'filename':
+        return (
+          <div key={key} className="filename-column">
+            {item.icon ? (
+              <img src={item.icon} alt="icon" className="file-icon" />
+            ) : (
+              <span className="file-icon file-icon-placeholder" aria-hidden="true" />
+            )}
+            <MiddleEllipsisHighlight
+              className="filename-text"
+              text={filename}
+              highlightTerms={highlightTerms}
+              caseInsensitive={caseInsensitive}
+            />
+          </div>
+        );
+      case 'path':
+        return (
+          <span key={key} className="path-text" title={directoryPath}>
+            {directoryPath}
+          </span>
+        );
+      case 'type':
+        return (
+          <span key={key} className={`type-text ${!typeText ? 'muted' : ''}`}>
+            {typeText || '—'}
+          </span>
+        );
+      case 'extension':
+        return (
+          <span key={key} className={`extension-text ${!extensionText ? 'muted' : ''}`}>
+            {extensionText || '—'}
+          </span>
+        );
+      case 'fullPath':
+        return (
+          <span key={key} className="fullpath-text">
+            {path}
+          </span>
+        );
+      case 'size':
+        return (
+          <span key={key} className={`size-text ${!sizeText ? 'muted' : ''}`}>
+            {sizeText || '—'}
+          </span>
+        );
+      case 'modified':
+        return (
+          <span key={key} className={`mtime-text ${!mtimeText ? 'muted' : ''}`}>
+            {mtimeText || '—'}
+          </span>
+        );
+      case 'created':
+        return (
+          <span key={key} className={`ctime-text ${!ctimeText ? 'muted' : ''}`}>
+            {ctimeText || '—'}
+          </span>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div
       style={style}
@@ -152,34 +234,7 @@ export const FileRow = memo(function FileRow({
       aria-selected={isSelected}
       title={path}
     >
-      <div className="filename-column">
-        {item.icon ? (
-          <img src={item.icon} alt="icon" className="file-icon" />
-        ) : (
-          <span className="file-icon file-icon-placeholder" aria-hidden="true" />
-        )}
-        <MiddleEllipsisHighlight
-          className="filename-text"
-          text={filename}
-          highlightTerms={highlightTerms}
-          caseInsensitive={caseInsensitive}
-        />
-      </div>
-      {/* Directory column renders the parent path (the filename column already shows the leaf). */}
-      {!visibleColumns || visibleColumns.includes('path') ? (
-        <span className="path-text" title={directoryPath}>
-          {directoryPath}
-        </span>
-      ) : null}
-      {!visibleColumns || visibleColumns.includes('size') ? (
-        <span className={`size-text ${!sizeText ? 'muted' : ''}`}>{sizeText || '—'}</span>
-      ) : null}
-      {!visibleColumns || visibleColumns.includes('modified') ? (
-        <span className={`mtime-text ${!mtimeText ? 'muted' : ''}`}>{mtimeText || '—'}</span>
-      ) : null}
-      {!visibleColumns || visibleColumns.includes('created') ? (
-        <span className={`ctime-text ${!ctimeText ? 'muted' : ''}`}>{ctimeText || '—'}</span>
-      ) : null}
+      {columnsToRender.map(renderCell)}
     </div>
   );
 });

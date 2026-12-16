@@ -17,10 +17,27 @@
   },
   "columns": {
     "filename": "文件名",
-    "path": "路径",
+    "type": "类型",
+    "extension": "扩展名",
+    "path": "所在文件夹",
+    "fullPath": "完整路径",
     "size": "大小",
     "modified": "修改时间",
-    "created": "创建时间"
+    "created": "创建时间",
+    "types": {
+      "file": "文件",
+      "dir": "文件夹",
+      "symlink": "链接",
+      "unknown": "未知"
+    }
+  },
+  "columnSettings": {
+    "trigger": "字段",
+    "title": "显示与排序",
+    "hint": "勾选要显示的字段，按住左侧把手拖动调整顺序（文件名始终显示）。",
+    "dragLabel": "拖动排序",
+    "always": "始终显示",
+    "reset": "恢复默认字段"
   },
   "sorting": {
     "disabled": "排序已禁用。结果超过 {{limit}} 个可能影响性能。您可以在偏好设置中调整阈值。"
@@ -129,6 +146,12 @@
     "sortingLimit": {
       "label": "排序上限"
     },
+    "columns": {
+      "hint": "勾选要在搜索结果里显示的字段，用左右箭头调整它们的先后顺序（文件名始终显示）。",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "reset": "恢复默认字段"
+    },
     "save": "保存",
     "reset": "恢复默认设置",
     "close": "关闭",
@@ -138,6 +161,7 @@
     "navLabel": "设置分组",
     "sections": {
       "general": "常规",
+      "columns": "字段显示",
       "index": "索引",
       "keys": "快捷键",
       "changelog": "更新日志",

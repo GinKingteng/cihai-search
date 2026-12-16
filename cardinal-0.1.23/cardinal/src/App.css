@@ -111,8 +111,8 @@ main,
 .container {
   margin: 0;
   display: grid;
-  /* 标题栏 | 筛选条 | 工作区 | 状态栏 */
-  grid-template-rows: auto auto 1fr auto;
+  /* 工具栏卡片（搜索+筛选）| 工作区 | 状态栏 */
+  grid-template-rows: auto 1fr auto;
   grid-template-columns: 100%;
   text-align: center;
   height: 100vh;
@@ -5043,4 +5043,194 @@ button:active:not(:disabled) {
   .toast {
     animation: none;
   }
+}
+
+/* ===== 新增字段列：类型 / 扩展名 / 完整路径 ===== */
+.type-text,
+.extension-text,
+.fullpath-text,
+.row .type-text,
+.row .extension-text,
+.row .fullpath-text,
+.header-row .type-text,
+.header-row .extension-text,
+.header-row .fullpath-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--cell-hpad);
+  text-align: left;
+}
+
+.row .type-text,
+.row .extension-text,
+.row .fullpath-text {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.row-selected .type-text,
+.row-selected .extension-text,
+.row-selected .fullpath-text {
+  color: var(--color-muted);
+}
+
+/* ===== 表头旁的「字段」入口（显示 / 拖拽排序） ===== */
+.column-settings {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.column-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-elevated-bg);
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.column-settings-trigger:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.column-settings-trigger.is-on {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.column-settings-popover {
+  position: fixed;
+  z-index: 1200;
+  width: 320px;
+  max-width: 340px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-elevated-bg);
+  color: var(--color-text);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+  text-align: left;
+}
+
+.column-settings-head {
+  padding: 2px 2px 0;
+}
+
+.column-settings-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.column-settings-hint {
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.column-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.column-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.column-settings-row.is-dragging {
+  opacity: 0.5;
+}
+
+.column-settings-row.is-over {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.column-settings-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--color-muted);
+  cursor: grab;
+  user-select: none;
+  outline: none;
+}
+
+.column-settings-grip:hover,
+.column-settings-grip:focus-visible {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.column-settings-grip:active {
+  cursor: grabbing;
+}
+
+.column-settings-row__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.column-settings-row__label input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.column-settings-always {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.column-settings-reset {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-elevated-bg);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.column-settings-reset:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }

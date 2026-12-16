@@ -16,10 +16,27 @@
   },
   "columns": {
     "filename": "檔名",
-    "path": "路徑",
+    "type": "類型",
+    "extension": "副檔名",
+    "path": "所在資料夾",
+    "fullPath": "完整路徑",
     "size": "大小",
     "modified": "修改時間",
-    "created": "建立時間"
+    "created": "建立時間",
+    "types": {
+      "file": "檔案",
+      "dir": "資料夾",
+      "symlink": "連結",
+      "unknown": "未知"
+    }
+  },
+  "columnSettings": {
+    "trigger": "欄位",
+    "title": "顯示與排序",
+    "hint": "勾選要顯示的欄位，按住左側把手拖曳調整順序（檔名始終顯示）。",
+    "dragLabel": "拖曳排序",
+    "always": "始終顯示",
+    "reset": "恢復預設欄位"
   },
   "sorting": {
     "disabled": "排序已停用。結果超過 {{limit}} 個可能影響效能。你可以在偏好設定中調整門檻。"
@@ -126,6 +143,12 @@
     },
     "sortingLimit": {
       "label": "排序上限"
+    },
+    "columns": {
+      "hint": "勾選要在搜尋結果裡顯示的欄位，用左右箭頭調整它們的先後順序（檔名始終顯示）。",
+      "moveLeft": "左移",
+      "moveRight": "右移",
+      "reset": "恢復預設欄位"
     },
     "save": "儲存",
     "reset": "恢復預設設定",

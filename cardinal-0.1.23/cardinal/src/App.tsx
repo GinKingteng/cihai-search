@@ -20,16 +20,18 @@ import ToastHost from './components/Toast';
 import { notify } from './lib/toast';
 import { openPreferences } from './utils/openPreferences';
 import { Sidebar } from './components/Sidebar';
+import { ColumnSettingsPopover } from './components/ColumnSettingsPopover';
 
 import type { SearchResultItem } from './types/search';
 import { useColumnResize } from './hooks/useColumnResize';
+import { DEFAULT_COLUMN_CONFIG, useColumnPreferences } from './hooks/useColumnPreferences';
 import { useContextMenu } from './hooks/useContextMenu';
 import { useFileSearch } from './hooks/useFileSearch';
 import { DATE_OPTIONS, SIZE_OPTIONS, useTypeFilters } from './hooks/useTypeFilters';
 import { DEFAULT_SORTABLE_RESULT_THRESHOLD, useRemoteSort } from './hooks/useRemoteSort';
 import { useSelection } from './hooks/useSelection';
 import { useQuickLook } from './hooks/useQuickLook';
-import { ROW_HEIGHT, OVERSCAN_ROW_COUNT } from './constants';
+import { COLUMN_KEYS, ROW_HEIGHT, OVERSCAN_ROW_COUNT } from './constants';
 import type { VirtualListHandle } from './components/VirtualList';
 import { useTranslation } from 'react-i18next';
 import { useFullDiskAccessPermission } from './hooks/useFullDiskAccessPermission';
@@ -115,9 +117,11 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const typeFilterWrapRef = useRef<HTMLDivElement | null>(null);
 
-  const { colWidths, visibleColumns, onResizeStart, autoFitColumns } = useColumnResize(
-    // 列表什么时候有结果、侧栏开没开、在哪个页签，决定了列表有多宽
-    () => `${sidebarCollapsed ? 'c' : 'e'}|${displayState === 'results'}`,
+  const { columnConfig, setColumnConfig, visibleColumns } = useColumnPreferences();
+  const { colWidths, onResizeStart, autoFitColumns } = useColumnResize(
+    // 列表什么时候有结果、侧栏开没开、在哪个页签、显示哪些列，决定了列表有多宽
+    () => `${sidebarCollapsed ? 'c' : 'e'}|${displayState === 'results'}|${visibleColumns.join(',')}`,
+    visibleColumns,
   );
   const { caseSensitive } = searchParams;
   const { t, i18n } = useTranslation();
@@ -394,19 +398,15 @@ function App() {
   const searchErrorMessage =
     typeof searchError === 'string' ? searchError : (searchError?.message ?? null);
 
-  const containerStyle = useMemo(
-    () =>
-      ({
-        '--w-filename': `${colWidths.filename}px`,
-        '--w-path': `${colWidths.path}px`,
-        '--w-size': `${colWidths.size}px`,
-        '--w-modified': `${colWidths.modified}px`,
-        '--w-created': `${colWidths.created}px`,
-        '--columns-template': visibleColumns.map((key) => `var(--w-${key})`).join(' '),
-        '--columns-total': `${visibleColumns.reduce((sum, key) => sum + colWidths[key], 0)}px`,
-      }) as CSSProperties,
-    [colWidths, visibleColumns],
-  );
+  const containerStyle = useMemo(() => {
+    const style: Record<string, string> = {};
+    for (const key of COLUMN_KEYS) {
+      style[`--w-${key}`] = `${colWidths[key]}px`;
+    }
+    style['--columns-template'] = visibleColumns.map((key) => `var(--w-${key})`).join(' ');
+    style['--columns-total'] = `${visibleColumns.reduce((sum, key) => sum + colWidths[key], 0)}px`;
+    return style as CSSProperties;
+  }, [colWidths, visibleColumns]);
 
   const showFullDiskAccessOverlay = fullDiskAccessStatus === 'denied' && !fdaDismissed;
   useEffect(() => {
@@ -474,7 +474,10 @@ function App() {
             onWatchConfigChange={handleWatchConfigChange}
             ignorePaths={ignorePaths}
             defaultIgnorePaths={defaultIgnorePaths}
-            onReset={handleResetPreferences}
+            onReset={() => {
+              handleResetPreferences();
+              setColumnConfig(DEFAULT_COLUMN_CONFIG);
+            }}
             themeResetToken={preferencesResetToken}
             scannedFiles={scannedFiles}
             excludeExts={typeFilters.state.advanced.excludeExts}
@@ -567,6 +570,7 @@ function App() {
             />
           </div>
           <div className="filter-bar__spacer" />
+          <ColumnSettingsPopover columnConfig={columnConfig} onChange={setColumnConfig} />
           <button
             type="button"
             className={`filter-settings${isPreferencesOpen ? ' is-on' : ''}`}
