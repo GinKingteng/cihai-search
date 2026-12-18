@@ -3,7 +3,7 @@
   <h1>磁海拾贝</h1>
   <p>Mac 上的本地文件搜索。有 Everything 的速度，也能按类型筛。</p>
   <p>
-    <a href="http://www.jianqingteng.com/qingtengfang/app/cihai">下载</a> ·
+    <a href="https://www.jianqingteng.com/qingtengfang/app/cihai?c=gh">下载</a> ·
     <a href="#为什么不用聚焦搜索">为什么不用聚焦搜索</a> ·
     <a href="#从源码构建">从源码构建</a> ·
     <a href="README.md">English</a>
@@ -29,9 +29,9 @@ Windows 上的 Everything 快，是因为它维护索引。Mac 自带的聚焦�
 
 ## 下载
 
-**[macOS 版本（Apple Silicon，macOS 12 及以上）]** — [www.jianqingteng.com/qingtengfang/app/cihai](http://www.jianqingteng.com/qingtengfang/app/cihai)
+**[macOS 版本（Apple Silicon，macOS 12 及以上）]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/app/cihai?c=gh)
 
-当前版本 `0.1.0-beta.4`，5.9 MB。
+当前版本 `0.1.0-beta.9`，7.5 MB。
 
 > 这个包**没有用 Apple 开发者证书签名**，首次打开时 macOS 可能拦下来。去「系统设置 → 隐私与安全性」，在磁海拾贝那一行点「仍要打开」。只需要点一次。
 
