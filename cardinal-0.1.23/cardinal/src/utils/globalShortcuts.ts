@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import i18n from '../i18n/config';
 import { register, unregister } from '@tauri-apps/plugin-global-shortcut';
 
 // 全局唤起快捷键：默认 ⌘Space，用户可以在「设置 → 快捷键」里改成别的。
@@ -180,7 +181,7 @@ export function formatAccelerator(accelerator: string): string {
     Alt: '⌥',
     Option: '⌥',
     Shift: '⇧',
-    Space: '空格',
+    Space: i18n.t('shortcuts.space'),
   };
   return accelerator
     .split('+')

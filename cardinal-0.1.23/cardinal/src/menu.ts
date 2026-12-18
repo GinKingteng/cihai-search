@@ -1,11 +1,10 @@
-import { getName } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { Menu, MenuItem, PredefinedMenuItem, Submenu } from '@tauri-apps/api/menu';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import i18n from './i18n/config';
 import { openPreferences } from './utils/openPreferences';
 
-const HELP_UPDATES_URL = 'https://github.com/cardisoft/cardinal/releases';
+const HELP_UPDATES_URL = 'https://www.jianqingteng.com/qingtengfang/app/cihai/download?c=cihai';
 
 let menuInitPromise: Promise<void> | null = null;
 
@@ -18,7 +17,8 @@ export function initializeAppMenu(): Promise<void> {
 }
 
 async function buildAppMenu(): Promise<void> {
-  const name = (await getName().catch(() => null)) ?? 'Cardinal';
+  // 菜单里的应用名使用本地化名称（en: Cihai / zh: 磁海拾贝），不用 Tauri productName（内部名 MacFileSearch）。
+  const name = i18n.t('app.name');
   const aboutItem = await PredefinedMenuItem.new({
     item: { About: null },
     text: i18n.t('menu.about', { appName: name }),

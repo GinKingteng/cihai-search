@@ -12,7 +12,7 @@ describe('筛选项与索引规则一致', () => {
       }
       for (const ext of getGroupExts(group.id)) {
         if (blocked.has(`.${ext.toLowerCase()}`)) {
-          dead.push(`${group.label}:.${ext}`);
+          dead.push(`${group.labelKey}:.${ext}`);
         }
       }
     }

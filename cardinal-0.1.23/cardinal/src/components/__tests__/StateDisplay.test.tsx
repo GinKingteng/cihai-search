@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { StateDisplay } from '../StateDisplay';
 
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string, options?: { query?: string }) => {
       switch (key) {
@@ -14,6 +15,8 @@ vi.mock('react-i18next', () => ({
           return options?.query ? `No results for "${options.query}"` : 'No recent results';
         case 'stateDisplay.emptyMessage':
           return 'Try adjusting your filters.';
+        case 'stateDisplay.clearFilters':
+          return '清空筛选条件';
         default:
           return key;
       }

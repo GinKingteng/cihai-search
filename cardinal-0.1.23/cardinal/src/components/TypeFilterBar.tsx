@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ActiveCondition } from '../hooks/useTypeFilters';
 import './typeFilter.css';
 
@@ -23,6 +24,7 @@ export function TypeFilterBar({
   onClearAll,
   onShowSidebar,
 }: TypeFilterBarProps): React.JSX.Element {
+  const { t } = useTranslation();
   const visible = conditions.slice(0, MAX_CHIPS);
   const restCount = conditions.length - visible.length;
   const hasFilters = conditions.length > 0;
@@ -31,7 +33,7 @@ export function TypeFilterBar({
     <div className="type-filter-bar">
       {sidebarCollapsed ? (
         <button type="button" className="tf-pill" onClick={onShowSidebar}>
-          <span className="tf-label">筛选</span>
+          <span className="tf-label">{t('typeFilterBar.showSidebar')}</span>
         </button>
       ) : null}
 
@@ -40,10 +42,10 @@ export function TypeFilterBar({
           <button
             type="button"
             className="tf-restored"
-            title="只是提示：关闭后筛选条件不变"
+            title={t('typeFilterBar.restoredTitle')}
             onClick={onDismissRestored}
           >
-            已沿用上次筛选
+            {t('typeFilterBar.restored')}
           </button>
         ) : null}
         {visible.map((condition) => (
@@ -51,7 +53,7 @@ export function TypeFilterBar({
             key={condition.key}
             type="button"
             className="mini-chip"
-            title={`移除 ${condition.label}`}
+            title={t('typeFilterBar.remove', { label: condition.label })}
             onClick={condition.remove}
           >
             {condition.label}
@@ -61,18 +63,18 @@ export function TypeFilterBar({
         {restCount > 0 ? (
           sidebarCollapsed ? (
             <button type="button" className="mini-chip" onClick={onShowSidebar}>
-              更多
+              {t('typeFilterBar.more')}
             </button>
           ) : (
-            <span className="tf-more">等 {restCount} 项</span>
+            <span className="tf-more">{t('typeFilterBar.moreCount', { count: restCount })}</span>
           )
         ) : null}
         {hasFilters ? (
           <button type="button" className="tf-clear" onClick={onClearAll}>
-            清除
+            {t('typeFilterBar.clear')}
           </button>
         ) : (
-          <span className="tf-more">未加筛选条件</span>
+          <span className="tf-more">{t('typeFilterBar.none')}</span>
         )}
       </div>
     </div>

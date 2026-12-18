@@ -3,7 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { TypeFilterBar, type TypeFilterBarProps } from '../TypeFilterBar';
 import type { ActiveCondition } from '../../hooks/useTypeFilters';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', async () => {
+  const zh = (await import('../../i18n/resources/zh-CN.json')).default as Record<string, unknown>;
+  const lookup = (key: string): unknown =>
+    key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh);
+  const translate = (key: string, options?: Record<string, unknown>): string => {
+    const raw = lookup(key);
+    if (typeof raw !== 'string') return key;
+    return raw.replace(/\{\{(\w+)\}\}/g, (match, name: string) => (options && name in options ? String(options[name]) : match));
+  };
+  return { useTranslation: () => ({ t: translate }), initReactI18next: { type: '3rdParty', init: () => {} } };
+});
 
 function condition(label: string): ActiveCondition {
   return { key: label, label, remove: vi.fn() };

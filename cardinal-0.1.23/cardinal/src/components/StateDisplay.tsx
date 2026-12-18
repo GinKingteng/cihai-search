@@ -49,10 +49,10 @@ export function StateDisplay({
     return (
       <State
         icon={<div className="spinner" />}
-        title="正在建立索引"
+        title={t('stateDisplay.indexingTitle')}
         message={
           indexingHint ??
-          '索引建好后，结果会自动出现，不用手动刷新，也不用反复点筛选。'
+          t('stateDisplay.indexingMessage')
         }
       />
     );
@@ -99,7 +99,7 @@ export function StateDisplay({
         <div className="state-message">{message ?? t('stateDisplay.emptyMessage')}</div>
         {hasTypeFilters && onClearTypeFilters ? (
           <button type="button" className="state-action" onClick={onClearTypeFilters}>
-            清空筛选条件
+            {t('stateDisplay.clearFilters')}
           </button>
         ) : null}
       </div>

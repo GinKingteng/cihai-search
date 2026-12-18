@@ -18,9 +18,15 @@ type StatusBarProps = {
   permissionWarning?: { label: string; actionLabel: string; onAction: () => void } | null;
 };
 
-function formatCount(value: number): string {
-  if (value >= 100000000) return `${Math.floor(value / 100000000)} 亿+`;
-  if (value >= 1000000) return `${Math.round(value / 10000)} 万`;
+function formatCount(value: number, t: (key: string, options?: Record<string, unknown>) => string): string {
+  if (value >= 100000000) {
+    const yi = Math.floor(value / 100000000);
+    return t('statusBar.count.yi', { value: yi, millions: yi * 100 });
+  }
+  if (value >= 1000000) {
+    const wan = Math.round(value / 10000);
+    return t('statusBar.count.wan', { value: wan, millions: Number((wan / 100).toFixed(2)) });
+  }
   return value.toLocaleString();
 }
 
@@ -71,19 +77,19 @@ const StatusBar = ({
         </span>
         <span
           className="status-text"
-          title={`已扫描 ${scannedFiles.toLocaleString()} 个文件`}
+          title={t('statusBar.scannedTitle', { formatted: scannedFiles.toLocaleString() })}
         >
           {lifecycleLabel}
         </span>
         <span className="status-divider" aria-hidden="true" />
         <span className="status-text status-text--muted">
-          已索引 {formatCount(scannedFiles)} 个文件
+          {t('statusBar.indexed', { formatted: formatCount(scannedFiles, t) })}
         </span>
         {durationText ? (
           <>
             <span className="status-divider" aria-hidden="true" />
-            <span className="status-text status-text--muted" title="上一次搜索耗时">
-              用时 {formattedDuration} 毫秒
+            <span className="status-text status-text--muted" title={t('statusBar.durationTitle')}>
+              {t('statusBar.durationLabel', { value: formattedDuration })}
             </span>
           </>
         ) : null}
@@ -99,9 +105,17 @@ const StatusBar = ({
       </div>
       <div className="status-right">
         <span className="status-value">
-          {typeof resultCount === 'number' ? `共 ${formatCount(resultCount)} 项` : '共 0 项'}
-          {selectedCount > 0 ? ` · 已选 ${formatCount(selectedCount)} 项` : ''}
-          {searching ? ' · 搜索中' : lifecycleState !== 'Ready' ? ' · 索引中' : ''}
+          {typeof resultCount === 'number'
+            ? t('statusBar.total', { formatted: formatCount(resultCount, t) })
+            : t('statusBar.totalNone')}
+          {selectedCount > 0
+            ? t('statusBar.selected', { formatted: formatCount(selectedCount, t) })
+            : ''}
+          {searching
+            ? t('statusBar.searching')
+            : lifecycleState !== 'Ready'
+              ? t('statusBar.indexing')
+              : ''}
         </span>
         <span className="status-divider" aria-hidden="true" />
         <button
@@ -110,7 +124,7 @@ const StatusBar = ({
           disabled={selectedCount !== 1}
           onClick={onPreview}
         >
-          预览
+          {t('statusBar.preview')}
         </button>
         <button
           type="button"
@@ -118,7 +132,7 @@ const StatusBar = ({
           disabled={selectedCount === 0}
           onClick={onCopyPaths}
         >
-          复制路径
+          {t('statusBar.copyPaths')}
         </button>
       </div>
     </div>

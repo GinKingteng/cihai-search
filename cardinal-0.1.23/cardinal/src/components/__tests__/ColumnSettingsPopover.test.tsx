@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ColumnSettingsPopover } from '../ColumnSettingsPopover';
 import { DEFAULT_COLUMN_CONFIG } from '../../hooks/useColumnPreferences';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }), initReactI18next: { type: '3rdParty', init: () => {} }, }));
 
 describe('ColumnSettingsPopover', () => {
   it('点击「字段」打开弹层，显示全部字段，文件名不可隐藏', () => {

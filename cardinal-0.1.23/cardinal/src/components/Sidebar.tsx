@@ -1,4 +1,5 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { FILE_TYPE_GROUPS, type GroupSelectionState, type TypeGroup } from '../constants/fileTypes';
 import type {
@@ -37,9 +38,6 @@ type SidebarProps = {
   onCollapse: () => void;
 };
 
-const IGNORE_HELP =
-  '默认不搜：/Volumes、/private/var、/private/tmp、系统与用户缓存等 10 个目录。点这里打开设置修改。';
-
 const CheckMark = (): React.JSX.Element => (
   <svg className="sb-check" viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
     <rect
@@ -66,8 +64,10 @@ const CheckMark = (): React.JSX.Element => (
 );
 
 // 拖动图标：六点，提示这一行能拖；真正的拖拽命中整行
-const DragHandle = ({ label }: { label: string }): React.JSX.Element => (
-  <span className="sb-drag" aria-hidden="true" title={`按住任意位置拖动排序（${label}）`}>
+const DragHandle = ({ label }: { label: string }): React.JSX.Element => {
+  const { t } = useTranslation();
+  return (
+  <span className="sb-drag" aria-hidden="true" title={t('sidebar.dragTitle', { label })}>
     <svg viewBox="0 0 10 16" width="9" height="14">
       {[3, 8, 13].map((y) => (
         <g key={y}>
@@ -77,7 +77,8 @@ const DragHandle = ({ label }: { label: string }): React.JSX.Element => (
       ))}
     </svg>
   </span>
-);
+  );
+};
 
 function GroupBox({ state }: { state: GroupSelectionState }): React.JSX.Element {
   return (
@@ -135,6 +136,7 @@ export function Sidebar({
   onOpenPreferences,
   onCollapse,
 }: SidebarProps): React.JSX.Element {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<CustomDraft>(EMPTY_DRAFT);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -192,7 +194,7 @@ export function Sidebar({
   const submitCreate = (event: React.FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (!draft.name.trim() && !draft.exts.trim() && !draft.keyword.trim()) {
-      setNotice('填名称、后缀或关键词，至少填一项');
+      setNotice('sidebar.noticeAtLeastOne');
       return;
     }
     onAddCustom(draft);
@@ -463,14 +465,14 @@ export function Sidebar({
   }, [groups, dragGhost]);
 
   return (
-    <aside className="sidebar" aria-label="筛选" ref={scrollRef}>
+    <aside className="sidebar" aria-label={t('sidebar.ariaLabel')} ref={scrollRef}>
       <div className="sidebar__head">
-        <span className="sidebar__head-title">筛选</span>
+        <span className="sidebar__head-title">{t('sidebar.title')}</span>
         <button
           type="button"
           className="sb-head-btn"
-          aria-label="收起筛选栏"
-          title="收起筛选栏"
+          aria-label={t('sidebar.collapse')}
+          title={t('sidebar.collapse')}
           onClick={onCollapse}
         >
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
@@ -486,7 +488,7 @@ export function Sidebar({
         </button>
       </div>
 
-      <div className="sb-scope" role="group" aria-label="搜索范围">
+      <div className="sb-scope" role="group" aria-label={t('sidebar.scopeAria')}>
         {SCOPE_OPTIONS.map((option) => (
           <button
             key={option.value}
@@ -495,7 +497,7 @@ export function Sidebar({
             aria-pressed={state.scope === option.value}
             onClick={() => onSetScope(option.value)}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         ))}
       </div>
@@ -523,17 +525,19 @@ export function Sidebar({
               strokeLinejoin="round"
             />
           </svg>
-          更多条件
-          {advancedCount > 0 ? <span className="sb-toggle__badge">{advancedCount} 项已启用</span> : null}
+          {t('sidebar.moreConditions')}
+          {advancedCount > 0 ? (
+            <span className="sb-toggle__badge">{t('sidebar.enabledCount', { count: advancedCount })}</span>
+          ) : null}
         </button>
         <div className="sb-help-wrap" ref={helpRef}>
           <button
             ref={helpBtnRef}
             type="button"
             className="sb-help"
-            aria-label="索引范围说明"
+            aria-label={t('sidebar.indexScopeHelp')}
             aria-expanded={helpOpen}
-            title={IGNORE_HELP}
+            title={t('sidebar.ignoreHelp')}
             onClick={() => {
               const next = !helpOpen;
               if (next) {
@@ -559,17 +563,17 @@ export function Sidebar({
             <div
               className="sb-help-pop"
               role="dialog"
-              aria-label="索引范围"
+              aria-label={t('sidebar.indexScope')}
               style={{ position: 'fixed', left: helpPos.left, top: helpPos.top }}
             >
-              <p className="sb-help-pop__title">索引范围</p>
-              <p className="sb-help-pop__text">下面这些默认不进索引，所以搜不到（可在设置里改）：</p>
+              <p className="sb-help-pop__title">{t('sidebar.indexScope')}</p>
+              <p className="sb-help-pop__text">{t('sidebar.helpIntro')}</p>
               <ul className="sb-help-pop__list">
-                <li><code>/System</code>、<code>/usr</code>、<code>/bin</code>、<code>/sbin</code> 系统本体</li>
-                <li><code>.app</code> / <code>.framework</code> 等包内部：应用能搜到，应用里的资源不索引</li>
-                <li><code>~/Library/Caches</code>、<code>Logs</code>、<code>/Library/Developer</code> 缓存与日志</li>
-                <li><code>node_modules</code>、<code>.git</code>、<code>DerivedData</code> 等生成物</li>
-                <li><code>/Volumes</code>、<code>/private/var</code>、<code>~/.Trash</code></li>
+                <li>{t('sidebar.helpSystem')}</li>
+                <li>{t('sidebar.helpAppBundles')}</li>
+                <li>{t('sidebar.helpCaches')}</li>
+                <li>{t('sidebar.helpBuild')}</li>
+                <li>{t('sidebar.helpVolumes')}</li>
               </ul>
               <div className="sb-help-pop__actions">
                 <button
@@ -580,10 +584,10 @@ export function Sidebar({
                     onOpenPreferences();
                   }}
                 >
-                  去设置里修改
+                  {t('sidebar.openPreferences')}
                 </button>
                 <button type="button" className="sb-link" onClick={() => setHelpOpen(false)}>
-                  知道了
+                  {t('sidebar.gotIt')}
                 </button>
               </div>
             </div>,
@@ -596,58 +600,58 @@ export function Sidebar({
       {advancedOpen ? (
         <div className="sb-advanced">
           <label className="sb-field">
-            <span>位置</span>
+            <span>{t('sidebar.location')}</span>
             <input
               className="sb-input"
-              aria-label="位置"
+              aria-label={t('sidebar.location')}
               value={state.advanced.inPath}
               onChange={(event) => onSetAdvanced({ inPath: event.target.value })}
-              placeholder="/Users/我/工作"
-              title="只在这个目录里找，留空 = 全盘"
+              placeholder={t('sidebar.pathPlaceholder')}
+              title={t('sidebar.pathTitle')}
               spellCheck={false}
             />
           </label>
           <div className="sb-two">
             <label className="sb-field">
-              <span>大小</span>
+              <span>{t('sidebar.size')}</span>
               <select
                 className="sb-input"
-                aria-label="大小"
+                aria-label={t('sidebar.size')}
                 value={state.advanced.size}
                 onChange={(event) => onSetAdvanced({ size: event.target.value as SizePreset })}
               >
                 {SIZE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="sb-field">
-              <span>时间</span>
+              <span>{t('sidebar.date')}</span>
               <select
                 className="sb-input"
-                aria-label="修改时间"
+                aria-label={t('sidebar.dateAria')}
                 value={state.advanced.date}
                 onChange={(event) => onSetAdvanced({ date: event.target.value as DatePreset })}
               >
                 {DATE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
             </label>
           </div>
           <label className="sb-field">
-            <span>排除后缀</span>
+            <span>{t('sidebar.excludeExts')}</span>
             <input
               className="sb-input"
-              aria-label="排除后缀"
+              aria-label={t('sidebar.excludeExts')}
               value={state.advanced.excludeExts}
               onChange={(event) => onSetAdvanced({ excludeExts: event.target.value })}
               placeholder="bak, tmp, dmg"
-              title="这些后缀不显示；多个用逗号、顿号或空格隔开"
+              title={t('sidebar.excludeExtsTitle')}
               spellCheck={false}
             />
           </label>
@@ -657,13 +661,13 @@ export function Sidebar({
               checked={state.remember}
               onChange={(event) => onSetRemember(event.target.checked)}
             />
-            下次打开沿用这次筛选
+            {t('sidebar.remember')}
           </label>
         </div>
       ) : null}
 
       <div className="sidebar__title">
-        我的筛选
+        {t('sidebar.myFilters')}
         <button
           type="button"
           className="sb-link"
@@ -672,12 +676,12 @@ export function Sidebar({
             setNotice(null);
           }}
         >
-          {creating ? '取消' : '新建'}
+          {t(creating ? 'sidebar.cancel' : 'sidebar.new')}
         </button>
       </div>
 
       {config.custom.length === 0 && !creating ? (
-        <p className="sb-hint">常用的组合存下来就常驻在这里；按住左侧图标可排序。</p>
+        <p className="sb-hint">{t('sidebar.customEmpty')}</p>
       ) : null}
 
       {config.custom.map((item) => {
@@ -691,32 +695,32 @@ export function Sidebar({
               <form className="sb-form" onSubmit={(event) => submitEdit(event, item.id)}>
               <input
                 className="sb-input"
-                aria-label="筛选名称"
+                aria-label={t('sidebar.filterName')}
                 value={editDraft.name}
                 onChange={(event) => setEditDraft({ ...editDraft, name: event.target.value })}
-                placeholder="名称，例如 Axure 原型"
+                placeholder={t('sidebar.namePlaceholder')}
               />
               <input
                 className="sb-input"
-                aria-label="筛选后缀"
+                aria-label={t('sidebar.filterExts')}
                 value={editDraft.exts}
                 onChange={(event) => setEditDraft({ ...editDraft, exts: event.target.value })}
-                placeholder="后缀，逗号或空格隔开：rp, rplib"
-                title="多个后缀用逗号、顿号或空格隔开"
+                placeholder={t('sidebar.extsPlaceholder')}
+                title={t('sidebar.extsTitle')}
               />
               <input
                 className="sb-input"
-                aria-label="筛选关键词"
+                aria-label={t('sidebar.filterKeyword')}
                 value={editDraft.keyword}
                 onChange={(event) => setEditDraft({ ...editDraft, keyword: event.target.value })}
-                placeholder="文件名包含（可不填）"
+                placeholder={t('sidebar.keywordPlaceholder')}
               />
               <div className="sb-form__actions">
                 <button type="submit" className="sb-primary">
-                  保存
+                  {t('sidebar.save')}
                 </button>
                 <button type="button" className="sb-link" onClick={() => setEditingId(null)}>
-                  取消
+                  {t('sidebar.cancel')}
                 </button>
               </div>
               </form>
@@ -746,22 +750,22 @@ export function Sidebar({
               <span className="sb-item__body">
                 <span className="sb-item__name">{item.name}</span>
                 <span className="sb-item__exts">
-                  {item.exts.length > 0 ? item.exts.map((ext) => `.${ext}`).join(' ') : '不限后缀'}
-                  {item.keyword ? `　文件名含「${item.keyword}」` : ''}
+                  {item.exts.length > 0 ? item.exts.map((ext) => `.${ext}`).join(' ') : t('sidebar.anyExts')}
+                  {item.keyword ? t('sidebar.keywordContains', { keyword: item.keyword }) : ''}
                 </span>
               </span>
             </button>
             <span className="sb-row-actions">
-              <button type="button" aria-label={`编辑 ${item.name}`} title="编辑" onClick={() => startEdit(item)}>
-                编辑
+              <button type="button" aria-label={t('sidebar.editAria', { name: item.name })} title={t('sidebar.edit')} onClick={() => startEdit(item)}>
+                {t('sidebar.edit')}
               </button>
               <button
                 type="button"
-                aria-label={`删除 ${item.name}`}
-                title="删除"
+                aria-label={t('sidebar.deleteAria', { name: item.name })}
+                title={t('sidebar.delete')}
                 onClick={() => onRemoveCustom(item.id)}
               >
-                删除
+                {t('sidebar.delete')}
               </button>
             </span>
           </div>
@@ -774,32 +778,32 @@ export function Sidebar({
         <form className="sb-form" onSubmit={submitCreate}>
           <input
             className="sb-input"
-            aria-label="筛选名称"
+            aria-label={t('sidebar.filterName')}
             value={draft.name}
             onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-            placeholder="名称，例如 Axure 原型"
+            placeholder={t('sidebar.namePlaceholder')}
           />
           <input
             className="sb-input"
-            aria-label="筛选后缀"
+            aria-label={t('sidebar.filterExts')}
             value={draft.exts}
             onChange={(event) => setDraft({ ...draft, exts: event.target.value })}
-            placeholder="后缀，逗号或空格隔开：rp, rplib"
-            title="多个后缀用逗号、顿号或空格隔开"
+            placeholder={t('sidebar.extsPlaceholder')}
+            title={t('sidebar.extsTitle')}
           />
           <input
             className="sb-input"
-            aria-label="筛选关键词"
+            aria-label={t('sidebar.filterKeyword')}
             value={draft.keyword}
             onChange={(event) => setDraft({ ...draft, keyword: event.target.value })}
-            placeholder="文件名包含（可不填）"
+            placeholder={t('sidebar.keywordPlaceholder')}
           />
           <div className="sb-form__actions">
             <button type="submit" className="sb-primary">
-              添加
+              {t('sidebar.add')}
             </button>
             <button type="button" className="sb-link" onClick={() => setCreating(false)}>
-              取消
+              {t('sidebar.cancel')}
             </button>
           </div>
         </form>
@@ -807,13 +811,13 @@ export function Sidebar({
 
       {notice ? (
         <p className="sb-hint" role="status">
-          {notice}
+          {t(notice)}
         </p>
       ) : null}
 
       <div className="sidebar__title">
-        全部类型
-        <span className="sidebar__title-hint">拖动可排序</span>
+        {t('sidebar.allTypes')}
+        <span className="sidebar__title-hint">{t('sidebar.dragHint')}</span>
       </div>
       {groups.map((group) => {
         const groupState = getGroupState(group.id);
@@ -823,7 +827,7 @@ export function Sidebar({
             {dropGap('group', groupSlot.get(group.id) ?? -1)}
           <section
             className={`sb-group${draggingThis ? ' is-dragging' : ''}`}
-            aria-label={group.label}
+            aria-label={t(group.labelKey)}
             data-sort-group={group.id}
             style={ghostStyleFor('group', group.id)}
           >
@@ -832,17 +836,17 @@ export function Sidebar({
               onPointerDown={beginDrag('group', group.id)}
               onClickCapture={suppressAfterDrag}
             >
-              <DragHandle label={group.label} />
+              <DragHandle label={t(group.labelKey)} />
               <button
                 type="button"
                 role="checkbox"
                 aria-checked={groupState === 'all' ? 'true' : groupState === 'some' ? 'mixed' : 'false'}
-                aria-label={group.label}
+                aria-label={t(group.labelKey)}
                 className={`sb-group__check${groupState !== 'none' ? ' is-on' : ''}`}
                 onClick={() => onToggleGroup(group.id)}
               >
                 <GroupBox state={groupState} />
-                <span className="sb-group__name">{group.label}</span>
+                <span className="sb-group__name">{t(group.labelKey)}</span>
               </button>
             </div>
             <div className="sb-group__items">
@@ -861,12 +865,12 @@ export function Sidebar({
                       aria-checked={
                         selection.state === 'all' ? 'true' : selection.state === 'some' ? 'mixed' : 'false'
                       }
-                      aria-label={sub.label}
+                      aria-label={t(sub.labelKey)}
                       className="sb-item__head"
                       onClick={() => onToggleSub(sub.id)}
                     >
                       <CheckMark />
-                      <span className="sb-item__name">{sub.label}</span>
+                      <span className="sb-item__name">{t(sub.labelKey)}</span>
                     </button>
                     <div className="sb-item__exts">
                       {sub.exts.map((ext) => (
@@ -875,7 +879,7 @@ export function Sidebar({
                           key={ext}
                           className={`sb-ext${selection.chosen.includes(ext) ? ' is-on' : ''}`}
                           aria-pressed={selection.chosen.includes(ext)}
-                          aria-label={`${sub.label} .${ext}`}
+                          aria-label={`${t(sub.labelKey)} .${ext}`}
                           onClick={() => onToggleExt(ext)}
                         >
                           {ext}

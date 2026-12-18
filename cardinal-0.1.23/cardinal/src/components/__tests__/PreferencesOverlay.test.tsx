@@ -1,7 +1,10 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PreferencesOverlay } from '../PreferencesOverlay';
 import zhCN from '../../i18n/resources/zh-CN.json';
+import { invoke } from '@tauri-apps/api/core';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { APP_VERSION } from '../../constants/appInfo';
 
 const t = (key: string): string =>
   (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zhCN) as string | undefined) ?? key;
@@ -9,10 +12,12 @@ const t = (key: string): string =>
 vi.mock('react-i18next', async () => {
   const zh = (await import('../../i18n/resources/zh-CN.json')).default;
   const translate = (key: string, options?: Record<string, unknown>): string => {
-    const raw = (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh) as string | undefined) ?? key;
+    const raw = (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh) as unknown) ?? key;
+    if (typeof raw !== 'string') return raw as unknown as string;
     return raw.replace(/\{\{(\w+)\}\}/g, (match, name: string) => (options && name in options ? String(options[name]) : match));
   };
   return {
+    initReactI18next: { type: '3rdParty', init: () => {} },
     useTranslation: () => ({
       t: translate,
       i18n: { language: 'zh-CN', changeLanguage: vi.fn() },
@@ -38,6 +43,9 @@ vi.mock('../../i18n/config', async () => {
     normalizeLanguageTag: (tag: string) => (tag || 'en-US') as string,
   };
 });
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('../ThemeSwitcher', () => ({
   __esModule: true,
@@ -240,5 +248,43 @@ describe('PreferencesOverlay', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(onSortThresholdChange).not.toHaveBeenCalled();
     expect(onWatchConfigChange).not.toHaveBeenCalled();
+  });
+
+  it('检查更新只调用 check_update，展示版本/日期/更新说明，下载链接带 c=cihai', async () => {
+    const invokeMock = vi.mocked(invoke);
+    const openUrlMock = vi.mocked(openUrl);
+    invokeMock.mockReset();
+    openUrlMock.mockReset();
+    invokeMock.mockResolvedValue({ version: '0.2.0', notes: '修复若干问题', date: '2026-12-20' });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    render(<PreferencesOverlay {...baseProps} />);
+    fireEvent.click(screen.getByRole('button', { name: '关于' }));
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
+    await waitFor(() => expect(screen.getByText(/有新版本 0\.2\.0/)).toBeInTheDocument());
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledWith('check_update');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('修复若干问题')).toBeInTheDocument();
+    expect(screen.getByText('2026-12-20 发布')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('去下载'));
+    await waitFor(() => expect(openUrlMock).toHaveBeenCalledWith('https://www.jianqingteng.com/qingtengfang/app/cihai/download?c=cihai'));
+    fetchSpy.mockRestore();
+  });
+
+  it('检查更新已是最新时显示当前版本，网络失败显示可读提示', async () => {
+    const invokeMock = vi.mocked(invoke);
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValueOnce(null);
+    const { unmount } = render(<PreferencesOverlay {...baseProps} />);
+    fireEvent.click(screen.getByRole('button', { name: '关于' }));
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
+    await waitFor(() => expect(screen.getByText(`已是最新版本（${APP_VERSION}）`)).toBeInTheDocument());
+    unmount();
+
+    invokeMock.mockRejectedValueOnce(new Error('request timeout while reaching server'));
+    render(<PreferencesOverlay {...baseProps} />);
+    fireEvent.click(screen.getByRole('button', { name: '关于' }));
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
+    await waitFor(() => expect(screen.getByText('检查失败：网络连接失败，请检查网络后重试。')).toBeInTheDocument());
   });
 });

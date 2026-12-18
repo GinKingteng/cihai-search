@@ -5,7 +5,9 @@
       "events": "Filter events by file name or path"
     },
     "options": {
-      "caseSensitive": "Toggle case-sensitive matching"
+      "caseSensitive": "Toggle case-sensitive matching",
+      "caseSensitiveOnHint": "Case-sensitive matching is on: A and a are treated as different files",
+      "caseSensitiveOffHint": "Case-sensitive matching: when on, A and a are treated as different files"
     }
   },
   "stateDisplay": {
@@ -13,7 +15,10 @@
     "error": "Search Error",
     "emptyTitle": "No results for \"{{query}}\"",
     "emptyTitleAll": "No matching files",
-    "emptyMessage": "Try adjusting your keywords or filters."
+    "emptyMessage": "Try adjusting your keywords or filters.",
+    "indexingTitle": "Building the index",
+    "indexingMessage": "Results will appear automatically once the index is ready — no manual refresh or repeated clicking on filters.",
+    "clearFilters": "Clear filters"
   },
   "columns": {
     "filename": "Filename",
@@ -83,7 +88,7 @@
       "settings": "Open preferences"
     },
     "rescan": {
-      "disabledHint": "Rescan becomes available once Mac File Search is ready.",
+      "disabledHint": "Rescan becomes available once Cihai is ready.",
       "enabledHint": "Trigger a full filesystem rescan.",
       "errorCountSuffix": " {{formatted}} filesystem errors have occurred, rescan is suggested."
     },
@@ -93,16 +98,31 @@
     "resultsCount_other": "{{formatted}} results",
     "duration": "{{value}}ms",
     "resultsWithDuration": "{{results}} • {{duration}}",
-    "resultsTitle": "Results • Duration"
+    "resultsTitle": "Results • Duration",
+    "count": {
+      "yi": "{{millions}}M+",
+      "wan": "{{millions}}M"
+    },
+    "scannedTitle": "Scanned {{formatted}} files",
+    "indexed": "Indexed {{formatted}} files",
+    "durationTitle": "Duration of the last search",
+    "durationLabel": "{{value}} ms",
+    "total": "{{formatted}} items",
+    "totalNone": "0 items",
+    "selected": " · {{formatted}} selected",
+    "searching": " · Searching…",
+    "indexing": " · Indexing…",
+    "preview": "Preview",
+    "copyPaths": "Copy paths"
   },
   "app": {
     "fullDiskAccess": {
       "title": "Full Disk Access Required",
-      "description": "Mac File Search needs macOS Full Disk Access to index and monitor files across your system. Please enable Full Disk Access for Mac File Search in System Settings.",
+      "description": "Cihai needs macOS Full Disk Access to index and monitor files across your system. Please enable Full Disk Access for Cihai in System Settings.",
       "steps": {
         "one": "Open System Settings > Privacy & Security > Full Disk Access.",
-        "two": "Click the lock to make changes and enable Mac File Search.",
-        "three": "When prompted, allow macOS to restart Mac File Search."
+        "two": "Click the lock to make changes and enable Cihai.",
+        "three": "When prompted, allow macOS to restart Cihai."
       },
       "status": {
         "checking": "Checking permission status...",
@@ -110,7 +130,25 @@
       },
       "openSettings": "Open System Settings"
     },
-    "name": "Cihai"
+    "name": "Cihai",
+    "emptyNoFilters": "Try a different keyword, or check the spelling of the file name.",
+    "emptyWithFilters": "Actual query: {{query}}. {{exts}}It may really not exist — clear the filters and search by keyword only to confirm.",
+    "emptyWithFiltersExts": "Filtering by {{count}} extensions: {{exts}}. ",
+    "expandFolderBar": "Expand folder pane",
+    "expandFolderBarTitle": "Expand folder pane (the current folder filter still applies)",
+    "folderModeButton": "Folders",
+    "folderModeOff": "Search by folder: pick a folder first, then filter inside it",
+    "folderModeOn": "Exit folder search and return to the whole disk",
+    "permissionAction": "Turn on",
+    "permissionAutoHint": "Once you switch it on in System Settings, the app continues automatically — no need to come back and click a button.",
+    "permissionLater": "Look around first",
+    "permissionRecheck": "Enabled — check again",
+    "permissionWarning": "Full Disk Access is off; some files may be missing from results",
+    "rescan": "Rescan",
+    "rescanAria": "Rescan",
+    "rescanWithErrors": "Rescan ({{count}} errors)",
+    "settingsAria": "Settings",
+    "settingsTitle": "Settings (⌘,)"
   },
   "menu": {
     "about": "About {{appName}}",
@@ -135,7 +173,7 @@
   },
   "preferences": {
     "title": "Preferences",
-    "heading": "Make Mac File Search yours",
+    "heading": "Customize Cihai",
     "subtitle": "Adjust appearance and language to your liking.",
     "appearance": "Appearance",
     "themeHint": "Choose light, dark, or follow the system.",
@@ -183,7 +221,7 @@
       "dataLocation": "Data location",
       "update": "Updates",
       "feedback": "Feedback",
-      "dataHint": "The index and settings stay on this Mac: {{dir}}. No file information is uploaded; the only network call is when you press \"Check for updates\".",
+      "dataHint": "The index and settings stay on this Mac: {{dir}}. File names, paths and search terms are never uploaded. Network access happens only when you manually check for updates and for anonymous usage statistics, which you can turn off in Settings.",
       "versionLine": "{{version}} · pre-release · released {{date}}",
       "featuresText": "Searches file names, extensions and paths across local disks; filters by type and suffix; supports exclusion, location, size and modification date; frequently used conditions can be saved as \"My filters\" and reordered by dragging.",
       "versionText": "{{version}} (pre-release, features may still change)",
@@ -196,7 +234,18 @@
       "uptodate": "You're on the latest version",
       "newVersion": "Version {{version}} is available, ",
       "goDownload": "download now",
-      "checkFailed": "Check failed: {{message}}"
+      "checkFailed": "Check failed: {{message}}",
+      "authorName": "Jian Qingteng",
+      "updateDate": "Released {{date}}",
+      "updateNotes": "Release notes",
+      "uptodateWithVersion": "You're on the latest version ({{version}})",
+      "updateHint": "Checking for updates requests only the official version manifest (updates/latest.json); it does not send any usage data or file information.",
+      "errors": {
+        "generic": "Something went wrong. Please try again later.",
+        "rateLimited": "Too many requests — please try again later.",
+        "network": "Network error — check your connection and try again.",
+        "parse": "Could not read the update manifest. Please try again later."
+      }
     },
     "keys": {
       "global": "Global shortcut",
@@ -247,7 +296,14 @@
       "indexed": "{{n}} files indexed",
       "clickUnblock": "Click to unblock",
       "clickBlock": "Click to index this type again"
-    }
+    },
+    "usage": {
+      "label": "Anonymous usage statistics",
+      "hint": "When enabled, Cihai sends one anonymous event at startup and records the session duration locally on exit, never blocking the app.",
+      "privacy": "To understand how versions are used and improve the product, the app sends one anonymous event at startup to the Qingtengfang website (jianqingteng.com); on exit it records the session duration in a local queue and sends it at the next startup. It only sends: a randomly generated installation ID, app version, OS name and version, platform/architecture, UI language, channel, open/exit time and approximate session duration. It does not include your files, paths, search terms, document content, clipboard or any account information. The app works normally offline; statistics are sent later when a connection is available, and the same data is not counted twice. When turned off, no further data is sent; turning it off clears the local queue, and turning it back on resumes recording from the next startup."
+    },
+    "choiceAria": "{{name}}: {{option}}",
+    "colon": ": "
   },
   "language": {
     "label": "Language",
@@ -263,8 +319,8 @@
     }
   },
   "tray": {
-    "open": "Open Mac File Search",
-    "quit": "Quit Mac File Search"
+    "open": "Open Cihai",
+    "quit": "Quit Cihai"
   },
   "watchRoot": {
     "label": "Monitor root path",
@@ -274,7 +330,7 @@
       "absolute": "Please enter an absolute path starting with '/' or '~'."
     },
     "title": "Choose monitor root path",
-    "description": "Mac File Search will index and monitor files under this directory. You can change it later in Preferences.",
+    "description": "Cihai will index and monitor files under this directory. You can change it later in Preferences.",
     "action": "Start indexing"
   },
   "ignorePaths": {
@@ -291,7 +347,8 @@
     "reveal": "Reveal in Finder",
     "copyFile": "Copy file",
     "copyPath": "Copy path",
-    "toggleSettings": "Open or close settings"
+    "toggleSettings": "Open or close settings",
+    "space": "Space"
   },
   "toast": {
     "copied": "Copied",
@@ -300,5 +357,716 @@
     "resetDone": "Reset to defaults",
     "opened": "Revealed in Finder",
     "indexStarted": "Rebuilding index"
-  }
+  },
+  "typeFilterBar": {
+    "showSidebar": "Filters",
+    "restoredTitle": "Just a reminder: filters stay unchanged when dismissed",
+    "restored": "Restored your last filter",
+    "remove": "Remove {{label}}",
+    "more": "More",
+    "moreCount": "{{count}} more",
+    "clear": "Clear",
+    "none": "No filters applied"
+  },
+  "exclude": {
+    "button": "Exclude",
+    "buttonTitle": "Hide results whose file name contains these words; you can also type !word in the search box",
+    "dialogLabel": "Exclusion settings",
+    "inputLabel": "Excluded keywords",
+    "placeholder": "backup, copy (separated by commas or spaces)",
+    "inputTitle": "Files matching these words are hidden; separate multiple words with commas or spaces",
+    "modeLabel": "Exclusion mode",
+    "modeAny": "Exclude if any word matches",
+    "modeAll": "Exclude only if all words match",
+    "modeAllTitle": "Only files matching all words at once are excluded",
+    "exampleAll": "Example: enter \"backup copy\"; only files containing both words are excluded.",
+    "exampleAny": "Example: enter \"backup copy\"; files containing either word are excluded.",
+    "searchHintPrefix": "You can also type ",
+    "searchHintCode": "!word",
+    "searchHintSuffix": " directly in the search box.",
+    "clear": "Clear exclusions"
+  },
+  "folderPath": {
+    "ariaLabel": "Folder path",
+    "current": "Current location",
+    "parent": "Up one level",
+    "removeFavoriteHint": "Remove this folder from favorites",
+    "addFavoriteHint": "Add to favorites for one-click access",
+    "favorited": "★ Favorited",
+    "setFavorite": "☆ Add to favorites",
+    "exitTitle": "Exit folder search and return to the whole disk",
+    "allDisk": "Whole disk"
+  },
+  "folderTree": {
+    "collapseAria": "Collapse {{name}}",
+    "expandAria": "Expand {{name}}",
+    "loading": "Loading…",
+    "unavailable": "Unavailable",
+    "empty": "Empty",
+    "treeAria": "Folder tree",
+    "titleHint": "Click a name to search here; use the arrow to expand",
+    "title": "Folders",
+    "collapseTitle": "Collapse folder pane (filters still apply)",
+    "favorites": "Favorites",
+    "removeFavoriteAria": "Remove {{name}} from favorites",
+    "removeFavorite": "Remove from favorites",
+    "wholeDisk": "Whole disk"
+  },
+  "permission": {
+    "recheck": "Enabled — check again",
+    "later": "Look around first"
+  },
+  "sidebar": {
+    "ariaLabel": "Filters",
+    "collapse": "Collapse filter bar",
+    "scopeAria": "Search scope",
+    "moreConditions": "More conditions",
+    "enabledCount": "{{count}} enabled",
+    "indexScope": "Index scope",
+    "ignoreHelp": "Not searched by default: 10 directories including /Volumes, /private/var, /private/tmp, and system and user caches. Click here to change this in Settings.",
+    "helpIntro": "The following are excluded from indexing by default and won't show up in results (change this in Settings):",
+    "helpSystem": "/System, /usr, /bin, /sbin (system files)",
+    "helpAppBundles": "Inside bundles such as .app / .framework: apps are found, but their resources are not indexed",
+    "helpCaches": "~/Library/Caches, Logs, /Library/Developer (caches and logs)",
+    "helpBuild": "node_modules, .git, DerivedData and other generated files",
+    "helpVolumes": "/Volumes, /private/var, ~/.Trash",
+    "openPreferences": "Open Settings",
+    "gotIt": "Got it",
+    "location": "Location",
+    "size": "Size",
+    "date": "Date",
+    "dateAria": "Modified date",
+    "excludeExts": "Excluded extensions",
+    "excludeExtsTitle": "Hide these extensions; separate multiple values with commas or spaces",
+    "remember": "Restore this filter next time",
+    "myFilters": "My filters",
+    "customEmpty": "Saved combinations live here; hold the icon on the left to reorder.",
+    "filterName": "Filter name",
+    "namePlaceholder": "Name, e.g. Axure prototypes",
+    "filterExts": "Filter extensions",
+    "extsPlaceholder": "Extensions, separated by commas or spaces: rp, rplib",
+    "extsTitle": "Separate multiple extensions with commas or spaces",
+    "filterKeyword": "Filter keyword",
+    "keywordPlaceholder": "File name contains (optional)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "add": "Add",
+    "new": "New",
+    "noticeAtLeastOne": "Enter a name, extensions or a keyword — at least one is required",
+    "delete": "Delete",
+    "edit": "Edit",
+    "editAria": "Edit {{name}}",
+    "deleteAria": "Delete {{name}}",
+    "anyExts": "Any extension",
+    "keywordContains": " · Name contains \"{{keyword}}\"",
+    "allTypes": "All types",
+    "dragHint": "Drag to reorder",
+    "dragTitle": "Press anywhere to drag to reorder ({{label}})",
+    "title": "Filters",
+    "pathPlaceholder": "/Users/me/Work",
+    "pathTitle": "Search only in this directory; leave empty for the whole disk",
+    "indexScopeHelp": "Index scope help"
+  },
+  "filters": {
+    "conditionSub": "{{group}} · {{sub}}",
+    "conditionSubChosen": "{{group}} · {{sub}} ({{chosen}})",
+    "scopeFolders": "Folders only",
+    "scopeIncludeFolders": "Include folders",
+    "location": "Location: {{path}}",
+    "sizeFallback": "Size",
+    "dateFallback": "Date",
+    "excludeAll": "Exclude: {{terms}}",
+    "excludeAnd": " and ",
+    "excludeWord": "Exclude \"{{word}}\"",
+    "excludeSuffixes": "Exclude extensions {{exts}}",
+    "size": {
+      "any": "Any size",
+      "lt1mb": "Under 1 MB",
+      "gt10mb": "Over 10 MB",
+      "gt100mb": "Over 100 MB",
+      "gt1gb": "Over 1 GB"
+    },
+    "date": {
+      "any": "Any time",
+      "today": "Modified today",
+      "thisweek": "Modified this week",
+      "thismonth": "Modified this month",
+      "pastmonth": "Modified in the last 30 days",
+      "thisyear": "Modified this year"
+    },
+    "scope": {
+      "files": "Files only",
+      "all": "All",
+      "folders": "Folders only"
+    }
+  },
+  "fileTypes": {
+    "groups": {
+      "doc": "Documents",
+      "sheet": "Spreadsheets",
+      "slide": "Presentations",
+      "image": "Images",
+      "video": "Videos",
+      "audio": "Audio",
+      "proto": "Prototypes / Design",
+      "archive": "Archives",
+      "code": "Code",
+      "cad": "Drawings / 3D",
+      "exec": "Installers / Executables",
+      "font": "Fonts",
+      "db": "Databases",
+      "misc": "Other"
+    },
+    "subs": {
+      "doc": {
+        "word": "Word",
+        "text": "Plain text",
+        "md": "Markdown",
+        "pdf": "PDF",
+        "tex": "TeX",
+        "ebook": "E-books",
+        "mail": "Email",
+        "mind": "Mind maps"
+      },
+      "sheet": {
+        "excel": "Excel",
+        "csv": "CSV / TSV",
+        "numbers": "Numbers / ODS"
+      },
+      "slide": {
+        "ppt": "PowerPoint",
+        "key": "Keynote",
+        "odp": "ODP"
+      },
+      "image": {
+        "raster": "Raster images",
+        "vector": "Vector images",
+        "raw": "Camera RAW",
+        "icon": "Icons"
+      },
+      "video": {
+        "common": "Common formats",
+        "pro": "Pro / footage",
+        "stream": "Streaming",
+        "sub": "Subtitles"
+      },
+      "audio": {
+        "common": "Common formats",
+        "lossless": "Lossless",
+        "project": "Audio projects"
+      },
+      "proto": {
+        "axure": "Axure",
+        "source": "Design source files"
+      },
+      "archive": {
+        "common": "Compressed",
+        "tar": "Archives",
+        "image": "Disk images"
+      },
+      "code": {
+        "frontend": "Frontend",
+        "backend": "Backend / Systems",
+        "script": "Scripts",
+        "data": "Data / Config"
+      },
+      "cad": {
+        "drawing": "CAD drawings",
+        "model": "3D models",
+        "bim": "BIM"
+      },
+      "exec": {
+        "installer": "Installers"
+      },
+      "font": {
+        "all": "Font files"
+      },
+      "db": {
+        "all": "Database files"
+      },
+      "misc": {
+        "torrent": "Torrents",
+        "calendar": "Calendars / Contacts",
+        "link": "Shortcuts"
+      }
+    }
+  },
+  "blockedTypes": {
+    "groups": {
+      "temp": {
+        "label": "Temporary & partial download files",
+        "hint": "Half-written or unfinished downloads that are useless if kept"
+      },
+      "editor": {
+        "label": "Editor swap files",
+        "hint": "Gone once the editor closes"
+      },
+      "lock": {
+        "label": "Lock files & process markers",
+        "hint": "In-use markers created while programs run"
+      },
+      "db": {
+        "label": "Database internal files",
+        "hint": "Database shards, indexes and logs that can't be opened on their own"
+      },
+      "build": {
+        "label": "Compiled & bytecode artifacts",
+        "hint": "Generated automatically during builds; recreated if deleted"
+      },
+      "log": {
+        "label": "Logs & system configuration",
+        "hint": "Running records written by programs themselves"
+      },
+      "artifact": {
+        "label": "Build intermediates & bundled resources",
+        "hint": "Generated by compiling or packaging; recreated on rebuild"
+      },
+      "meta": {
+        "label": "Package-internal relation & cache tables",
+        "hint": "Registry tables inside Office files, archives and Swift modules"
+      }
+    },
+    "dirGroups": {
+      "deps": {
+        "label": "Dependencies & build directories",
+        "hint": "Recreated when deleted; not files you wrote"
+      },
+      "cache": {
+        "label": "Cache & log directories",
+        "hint": "Scratch space programs keep for themselves"
+      },
+      "tooling": {
+        "label": "Tooling & VCS directories",
+        "hint": "Internal data of Git, package managers and dev tools"
+      },
+      "editor": {
+        "label": "Editor & AI tool data directories",
+        "hint": "Noise sources verified one by one on this machine"
+      },
+      "venv": {
+        "label": "Virtual environments",
+        "hint": "Skipped by name: these directories hold only third-party libraries"
+      },
+      "appdata": {
+        "label": "Machine directories inside app data",
+        "hint": "Excluded even when indexing \"other app data\"; chat folders use a separate allowlist"
+      }
+    },
+    "machineRules": {
+      "hash": {
+        "label": "Long hash file names",
+        "detail": "Hex names of 16+ characters (e.g. 0061fb5a0103478e2e2655d39820b32), including ones ending in _0 / _t / _thumb. WeChat encrypted images and browser cache blocks use such names and can't be opened even if found."
+      },
+      "junk": {
+        "label": "System junk file names",
+        "detail": "Thumbs.db, desktop.ini, .DS_Store, .localized."
+      }
+    },
+    "chatScopedNote": "Chat databases (.db), encrypted image and voice blocks (.dat/.silk), and sync indexes (.idx/.sync) are hidden in chat directories; received files, images and videos keep their original extensions and remain searchable."
+  },
+  "changelog": [
+    {
+      "status": "Complete English UI, update check fixes and anonymous usage statistics",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Anonymous usage statistics (on by default; turn it off in Settings → General): sends one anonymous event at startup and records the session duration on exit to be sent at the next startup; no files, paths, search terms or account information",
+            "New “Anonymous usage statistics” switch and explanation in Settings; the update check now shows the release date and notes for new versions",
+            "All interface text is localized in English (filter sidebar, folder tree, status bar, exclude popover, error messages, changelog, etc.); switching languages takes effect immediately and is remembered"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "“Get Updates” and the download link on the About page now both point to the Cihai page on the Qingtengfang website (with channel parameter c=cihai)",
+            "The update check now requests only the official version manifest, with no extra statistics request; failures show human-readable messages"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Several Chinese strings remaining in English mode, and window title / About page author name not localized",
+            "A potential crash from conditionally calling a Hook when toggling preferences"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Choose and reorder list fields",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Customizable result-list fields: type, extension, folder, full path, size, modified time, created time and file name — any of the 8 fields can be toggled (file name is always shown)",
+            "New “Fields” button on the right of the filter bar, next to the list: click it to open field settings, hold the handle on the left to drag to reorder, or use the keyboard up/down keys",
+            "Field order and visibility apply immediately and are remembered; new sorting by type, extension, folder and full path"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "Field settings moved from Preferences to beside the list — no need to dig into Settings anymore",
+            "Column widths are redistributed automatically as fields are shown or hidden"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "No more blank columns or rows in the list after collapsing the left filter bar"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Visible actions, and the exclude popover is no longer clipped",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Copy path, copy file, save settings, restore defaults and reveal in Finder now show a toast at the bottom of the window that disappears after 1.6 seconds",
+            "Failed copies show a red “Copy failed” instead of failing silently",
+            "Language can be switched in Settings and the interface follows (settings page, menu and tray labels are wired up)"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "The exclude-keywords popover was half-clipped by the toolbar card; it now opens fully and flips above the button when there is not enough space below",
+            "The “Latest version” button on the app page now uses the release date, so version-scheme changes no longer point to an old package"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Check for updates in Settings",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "A Check for Updates button was added under Settings → About. The app only goes online when you click it; otherwise it stays offline and uploads no file information (behavior as of beta.5; since 0.1.0-beta.10 there is opt-out anonymous usage statistics, see the latest entry)",
+            "The update check sends only the current version, the OS version and a random anonymous ID generated at install time (to count how many people use the app; no file names, paths or search terms) (that anonymous-ID request was removed in 0.1.0-beta.10; the update check now only visits the official version manifest)"
+          ]
+        },
+        {
+          "title": "Known limitations",
+          "items": [
+            "There is no automatic check and the app does not quietly go online in the background; the request only happens when you click the button (behavior as of beta.5; since 0.1.0-beta.10 anonymous usage statistics are on by default and can be turned off in Settings)"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Drag-and-drop rework + screening list overhaul",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Drag-to-reorder reworked: hold anywhere on a row to drag it; the whole row follows the pointer (lifted with shadow), a dashed gap marks where it will land, and it moves on release",
+            "Auto-scroll when dragging to the top or bottom edge of the list, without scrolling first; press Esc mid-drag to cancel",
+            "The screening list is split into four fully visible categories: extensions / whole directories / file-name rules / extra exclusions inside chat directories",
+            "New directory-level exclusions: virtual environments (.venv*/venv/site-packages etc.), editor and AI tool data directories (.trae/.cursor/.vscode/.mnemon/.agent-browser…), dependency and build directories, cache and log directories",
+            "Containers / Group Containers / pnpm inside app data are never indexed (with a whitelist exception for WeChat and QQ chat folders, which remain searchable)",
+            "New file-name-level exclusions: hex hash names of 16+ characters (including ones ending in _0 / _t / _thumb) are not indexed; build-artifact extensions such as .rmeta/.rlib/.dll/.map/.asar/.timestamp are also hidden"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Removed the top gradient brand card (it took up space); index status and indexed-file count are back in the bottom status row",
+            "When the frontend fails during startup, the window now shows the error instead of staying blank"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "Index entries 17,672 → 13,787 (-22%): what was removed is .venv, .trae, hash-named cache blocks and similar things nobody searches for",
+            "Settings → Blocked file types now lets you see exactly which 60+ extensions and which directories are blocked"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "WeChat searchable by default + no more blank state after saving",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "WeChat / QQ chat files are indexed by default: received files, images, videos and sent attachments can all be found by file name (WeCom, Feishu and DingTalk work the same way)",
+            "A separate switch under Settings → “WeChat / QQ chat files”; turn it off to stop indexing that whole area",
+            "Extra exclusions inside chat folders: chat databases .db, encrypted images and voice .dat/.silk, sync indexes .idx/.sync — also documented in Settings",
+            "The screening list is grouped by why something is blocked (temporary files, editor swaps, locks, database internals, build artifacts, logs, package registries); click a tag to stop blocking it",
+            "Extensions you add yourself get their own group — visible, and removable with one click"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "After saving index settings the list showed “no files” until you clicked something: config is now pushed only once, and results are re-queried with the current filters as soon as the index is ready",
+            "No more false “no matching files” while the index is rebuilding — it now shows “Building the index” with the number of files processed",
+            "Videos and files received in WeChat folders were blocked by the whole video/attach directory; they are now searchable"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "Overall visuals aligned with Traffic Board: gradient brand card on top, search and filters combined into one card, rounded cards for sidebar and results, and a slimmer bottom row",
+            "The top status badge directly answers “can I search now?”: Index ready / Indexing / Building the index"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Index scope aligned with industry practice",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Default scope narrowed to “My files only”; system and app internal data are no longer indexed",
+            "Prototype and engineering drawing types completed: .rp/.rpprj/.vsdx/.vsd/.drawio/.dwg/.dxf/.psd/.ai/.sketch/.fig can all be filtered by type",
+            "Settings page uses less vertical space: the screening list is collected in one place for editing"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "Settings uses “labels on top, content below”; inputs and path lists fill the width and are no longer squeezed out of view",
+            "Switches became two choices “Off / On”, so the state is obvious at a glance",
+            "System files (/System, /usr, /bin, /sbin etc.) are no longer indexed",
+            "App bundles no longer traversed internally (Frameworks, Resources, Patches inside .app/.framework/.bundle), while apps themselves remain searchable",
+            "node_modules, .git, DerivedData, __pycache__, Caches and Logs are skipped at any depth",
+            "The default ignore list was expanded to 30 entries: system user templates, documentation, input methods, sample audio, Homebrew, Xcode DerivedData, iPhone backups",
+            "Photo/video/music “libraries” are treated as bundles: the library is visible, its contents are not traversed"
+          ]
+        },
+        {
+          "title": "New",
+          "items": [
+            "Default scope changed to “My files only” (same as Raycast / Alfred); measured index 409,192 → 83,211 entries (including 59,804 WeChat entries)",
+            "Hidden files and hidden directories are treated the same: .gitignore / .gitattributes / .DS_Store etc. are not indexed",
+            "Machine-generated files are screened by type: database internals (.ldb/.sst/.db/.sqlite), build artifacts (.o/.dylib/.class), locks and process markers (.lock/.pid), logs (.log)",
+            "The “Blocked file types by default” list is exposed in Settings, with support for additional custom blocked extensions",
+            "Switches reworked: state and draft are linked and “On/Off” text is shown, fixing unresponsive clicks and unclear state",
+            "Chat tool folders cleaned up for the new directory layout: cache/attach/video/emoticon/app_data etc. are not indexed; chat libraries and received files are kept",
+            "Rust/JS build directories (target, coverage, .next) and the .rels extension added",
+            "File-level rules take precedence over the whitelist: .DS_Store/.rels in WeChat folders no longer leak through",
+            "WeChat / QQ chat data uses a whitelist exception: indexing continues downward even when a parent directory is excluded",
+            "Settings → Index adds a “Search scope” preset and an “Include app data (WeChat etc.)” switch"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Changing the ignore list did not notify the backend to rebuild the index, so settings did not take effect"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Default window size",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "Default window 1520×920, fitting “Filters | Folders | five-column list” fully expanded out of the box",
+            "Minimum width of the time column raised to 172, so “2026-09-21 02:15:16” is shown in full without ellipsis",
+            "When folder mode is off, the list fills the remaining width automatically",
+            "Five columns always visible; horizontal scrolling is used when they don't fit (fields are no longer auto-hidden)"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Collapsible folder pane",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "The folder pane collapses to a 30px vertical strip that only affects the visuals; the folder filter keeps applying; clicking “By folder” expands it automatically"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Column widths were not recalculated after the sidebar or folder pane changed, cutting off right-hand columns and causing horizontal scroll"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Three panes side by side",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Type filters | Folders | File list now coexist, with folder scope and type conditions combined"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "The window widens automatically when space is tight (up to screen width minus 80)"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Folder tree matching Finder hierarchy",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "Folder tree root is now the startup disk (Macintosh HD), matching Finder; clicking a folder name expands that level, and the selected item scrolls into view"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Changelog and About",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "New “Changelog” page in Settings recording each change by date and version"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "About page adds features, version, release date, redesign author, upstream project, license and data location"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Search by folder",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "A “By folder” entry in the condition bar lets you search within a selected folder (including subfolders); index settings support the system directory picker instead of typing paths"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Dependency upgrade caused a Tauri frontend/backend version mismatch and build failure"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Settings as a full page",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "Settings is now a full page with its own navigation on the left (General / Index / Shortcuts / About)"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Settings could not be closed after opening, and the left side still showed the filter bar; the help bubble was clipped by the sidebar; pressing Esc hid the whole window"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Dark mode support",
+      "groups": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Card background was hard-coded white in dark mode, making text invisible"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Name and icon",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Named “Cihai” (Cihai Search), with a redrawn icon: deep sea + shell + magnifying glass",
+            "License text ships with the app"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Context menu and settings",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Context menu redrawn in-house: rounded corners, hover highlight, shortcuts right-aligned; settings adds a shortcut overview and About info"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Layout rework",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "Layout aligned with Traffic Board: light gray background + white rounded cards + generous spacing, row height 44; headers bolder and taller, five columns left-aligned"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "The time column was truncated to “2022-12-…”; the condition bar occupied a full blank row when no filters were set"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Exclusion conditions",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Exclude keywords: two semantics — match any / match all; exclude extensions"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Exclusion moved from the sidebar to the search bar and now excludes by keyword rather than by filter item"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Filter system takes shape",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Each extension can be checked individually; the three-state type choice is derived from extensions; My Filters: name + extensions + keyword, draggable order; advanced conditions for location / size / modified time"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "Row height, font size, headers and column widths — the whole column is draggable"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "First usable version",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Local whole-disk search: file name, extension, path; type system: 15 categories and 300+ extensions all visible; empty results show the actual query string with one-click clear; Full Disk Access onboarding: automatic detection and automatic continuation after authorization"
+          ]
+        }
+      ]
+    }
+  ]
 }

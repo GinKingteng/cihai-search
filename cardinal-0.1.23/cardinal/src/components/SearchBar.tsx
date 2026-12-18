@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ChangeEvent, FocusEventHandler, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type SearchBarProps = {
   inputRef: React.Ref<HTMLInputElement>;
@@ -28,10 +29,11 @@ export function SearchBar({
   onBlur,
   children,
 }: SearchBarProps): React.JSX.Element {
+  const { t } = useTranslation();
   // 说明要写清「开了以后会怎样」，而不是只说「切换匹配」
   const caseSensitiveTooltip = caseSensitive
-    ? '区分大小写已开启：A 与 a 视为不同文件'
-    : '区分大小写：开启后 A 与 a 视为不同文件';
+    ? t('search.options.caseSensitiveOnHint')
+    : t('search.options.caseSensitiveOffHint');
   return (
     <div className="search-container">
       <div className="search-bar">
@@ -73,7 +75,7 @@ export function SearchBar({
           </span>
           {caseSensitive ? (
             <span className="search-option__text" aria-hidden="true">
-              区分大小写
+              {caseSensitiveLabel}
             </span>
           ) : null}
           <span className="sr-only">{caseSensitiveTooltip}</span>

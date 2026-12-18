@@ -4996,6 +4996,36 @@ button:active:not(:disabled) {
   cursor: pointer;
 }
 
+.about-update__date {
+  display: inline-block;
+  margin-left: 8px;
+  opacity: 0.8;
+}
+
+.about-update__notes {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.04);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.about-update__notes-label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.about-update__notes-body {
+  display: block;
+  opacity: 0.85;
+  line-height: 1.5;
+}
+
 /* 全局提示条：复制 / 保存这类瞬间完成的操作，给一条短暂的反馈 */
 .toast-host {
   position: fixed;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   FILE_TYPE_GROUPS,
   getGroupExts,
@@ -51,35 +52,32 @@ export type FilterConfig = {
 };
 
 export type ActiveCondition = { key: string; label: string; remove: () => void };
-export type SizeOption = { value: SizePreset; label: string; query: string };
-export type DateOption = { value: DatePreset; label: string; query: string };
+export type SizeOption = { value: SizePreset; labelKey: string; query: string };
+export type DateOption = { value: DatePreset; labelKey: string; query: string };
 export type SubSelection = { state: GroupSelectionState; chosen: string[] };
 
 export const SIZE_OPTIONS: SizeOption[] = [
-  { value: 'any', label: '不限大小', query: '' },
-  { value: 'lt1mb', label: '小于 1 MB', query: 'size:<1mb' },
-  { value: 'gt10mb', label: '大于 10 MB', query: 'size:>10mb' },
-  { value: 'gt100mb', label: '大于 100 MB', query: 'size:>100mb' },
-  { value: 'gt1gb', label: '大于 1 GB', query: 'size:>1gb' },
+  { value: 'any', labelKey: 'filters.size.any', query: '' },
+  { value: 'lt1mb', labelKey: 'filters.size.lt1mb', query: 'size:<1mb' },
+  { value: 'gt10mb', labelKey: 'filters.size.gt10mb', query: 'size:>10mb' },
+  { value: 'gt100mb', labelKey: 'filters.size.gt100mb', query: 'size:>100mb' },
+  { value: 'gt1gb', labelKey: 'filters.size.gt1gb', query: 'size:>1gb' },
 ];
 
 export const DATE_OPTIONS: DateOption[] = [
-  { value: 'any', label: '不限时间', query: '' },
-  { value: 'today', label: '今天修改', query: 'dm:today' },
-  { value: 'thisweek', label: '本周修改', query: 'dm:thisweek' },
-  { value: 'thismonth', label: '本月修改', query: 'dm:thismonth' },
-  { value: 'pastmonth', label: '近 30 天修改', query: 'dm:pastmonth' },
-  { value: 'thisyear', label: '今年修改', query: 'dm:thisyear' },
+  { value: 'any', labelKey: 'filters.date.any', query: '' },
+  { value: 'today', labelKey: 'filters.date.today', query: 'dm:today' },
+  { value: 'thisweek', labelKey: 'filters.date.thisweek', query: 'dm:thisweek' },
+  { value: 'thismonth', labelKey: 'filters.date.thismonth', query: 'dm:thismonth' },
+  { value: 'pastmonth', labelKey: 'filters.date.pastmonth', query: 'dm:pastmonth' },
+  { value: 'thisyear', labelKey: 'filters.date.thisyear', query: 'dm:thisyear' },
 ];
 
-export const SCOPE_OPTIONS: { value: Scope; label: string }[] = [
-  { value: 'files', label: '仅文件' },
-  { value: 'all', label: '全部' },
-  { value: 'folders', label: '仅文件夹' },
+export const SCOPE_OPTIONS: { value: Scope; labelKey: string }[] = [
+  { value: 'files', labelKey: 'filters.scope.files' },
+  { value: 'all', labelKey: 'filters.scope.all' },
+  { value: 'folders', labelKey: 'filters.scope.folders' },
 ];
-
-// 默认不搜的目录（与 useIgnorePaths 默认值一致）：界面上要写出来，用户才知道为什么搜不到。
-export const DEFAULT_IGNORE_HINT = '/Volumes、/private/var、/private/tmp、系统与用户缓存等';
 
 const CONFIG_STORAGE_KEY = 'fs.filterConfig.v2';
 const SNAPSHOT_STORAGE_KEY = 'fs.filterState.v2';
@@ -274,6 +272,7 @@ export type TypeFiltersApi = {
 };
 
 export function useTypeFilters(): TypeFiltersApi {
+  const { t, i18n } = useTranslation();
   const initialRef = useState(() => readSnapshot())[0];
   const [state, setState] = useState<FilterState>(initialRef.state);
   const [config, setConfig] = useState<FilterConfig>(readConfig);
@@ -611,8 +610,12 @@ export function useTypeFilters(): TypeFiltersApi {
         conditions.push({
           key: `sub:${sub.id}`,
           label: complete
-            ? `${group.label} · ${sub.label}`
-            : `${group.label} · ${sub.label}（${chosen.join(' ')}）`,
+            ? t('filters.conditionSub', { group: t(group.labelKey), sub: t(sub.labelKey) })
+            : t('filters.conditionSubChosen', {
+                group: t(group.labelKey),
+                sub: t(sub.labelKey),
+                chosen: chosen.join(' '),
+              }),
           remove: () =>
             setState((prev) => {
               const next = new Set(prev.selectedExts);
@@ -644,14 +647,14 @@ export function useTypeFilters(): TypeFiltersApi {
     if (state.scope !== 'files') {
       conditions.push({
         key: 'scope',
-        label: state.scope === 'folders' ? '仅文件夹' : '包含文件夹',
+        label: t(state.scope === 'folders' ? 'filters.scopeFolders' : 'filters.scopeIncludeFolders'),
         remove: () => setState((prev) => ({ ...prev, scope: 'files' })),
       });
     }
     if (state.advanced.inPath.trim()) {
       conditions.push({
         key: 'in',
-        label: `位置：${state.advanced.inPath.trim()}`,
+        label: t('filters.location', { path: state.advanced.inPath.trim() }),
         remove: () => setState((prev) => ({ ...prev, advanced: { ...prev.advanced, inPath: '' } })),
       });
     }
@@ -659,7 +662,7 @@ export function useTypeFilters(): TypeFiltersApi {
       const option = SIZE_OPTIONS.find((item) => item.value === state.advanced.size);
       conditions.push({
         key: 'size',
-        label: option?.label ?? '大小',
+        label: option ? t(option.labelKey) : t('filters.sizeFallback'),
         remove: () => setState((prev) => ({ ...prev, advanced: { ...prev.advanced, size: 'any' } })),
       });
     }
@@ -667,14 +670,14 @@ export function useTypeFilters(): TypeFiltersApi {
       const option = DATE_OPTIONS.find((item) => item.value === state.advanced.date);
       conditions.push({
         key: 'date',
-        label: option?.label ?? '时间',
+        label: option ? t(option.labelKey) : t('filters.dateFallback'),
         remove: () => setState((prev) => ({ ...prev, advanced: { ...prev.advanced, date: 'any' } })),
       });
     }
     if (state.advanced.excludeMode === 'all' && excludeKeywords.length > 1) {
       conditions.push({
         key: '!kw-all',
-        label: `排除：${excludeKeywords.join(' 且 ')}`,
+        label: t('filters.excludeAll', { terms: excludeKeywords.join(t('filters.excludeAnd')) }),
         remove: () =>
           setState((prev) => ({ ...prev, advanced: { ...prev.advanced, excludeKeywords: '' } })),
       });
@@ -682,7 +685,7 @@ export function useTypeFilters(): TypeFiltersApi {
       for (const word of excludeKeywords) {
       conditions.push({
         key: `!kw:${word}`,
-        label: `排除「${word}」`,
+        label: t('filters.excludeWord', { word }),
         remove: () =>
           setState((prev) => ({
             ...prev,
@@ -700,13 +703,13 @@ export function useTypeFilters(): TypeFiltersApi {
     if (excludeExts.length > 0) {
       conditions.push({
         key: '!ext',
-        label: `排除后缀 ${excludeExts.map((ext) => `.${ext}`).join(' ')}`,
+        label: t('filters.excludeSuffixes', { exts: excludeExts.map((ext) => `.${ext}`).join(' ') }),
         remove: () =>
           setState((prev) => ({ ...prev, advanced: { ...prev.advanced, excludeExts: '' } })),
       });
     }
     return conditions;
-  }, [state, config.custom, excludeExts, excludeKeywords]);
+  }, [state, config.custom, excludeExts, excludeKeywords, t, i18n.language]);
 
   return {
     state,

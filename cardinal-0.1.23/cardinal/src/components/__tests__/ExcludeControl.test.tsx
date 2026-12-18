@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ExcludeControl } from '../ExcludeControl';
 import type { ExcludeMode } from '../../hooks/useTypeFilters';
+import '../../i18n/config';
 
 describe('ExcludeControl（关键字排除）', () => {
   it('默认收起，点开出现输入框和说明', () => {

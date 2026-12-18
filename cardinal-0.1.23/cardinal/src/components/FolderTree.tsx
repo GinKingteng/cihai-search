@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { listSubdirectories, type SubdirEntry } from '../utils/folderTree';
 
 type FolderTreeProps = {
@@ -30,6 +31,7 @@ function TreeNode({
   autoExpandPath,
   isRoot = false,
 }: TreeNodeProps): React.JSX.Element {
+  const { t } = useTranslation();
   const shouldAutoExpand =
     Boolean(autoExpandPath) && autoExpandPath!.startsWith(path === '/' ? '/' : `${path}/`);
   const [expanded, setExpanded] = useState<boolean>(isRoot || shouldAutoExpand);
@@ -83,7 +85,7 @@ function TreeNode({
         <button
           type="button"
           className={`ftree__caret${expanded ? ' is-open' : ''}`}
-          aria-label={`${expanded ? '收起' : '展开'} ${name}`}
+          aria-label={t(expanded ? 'folderTree.collapseAria' : 'folderTree.expandAria', { name })}
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
@@ -123,15 +125,19 @@ function TreeNode({
 
       {expanded ? (
         <div className="ftree__children">
-          {loading ? <p className="ftree__hint" style={{ paddingLeft: 24 + depth * 14 }}>读取中…</p> : null}
+          {loading ? (
+            <p className="ftree__hint" style={{ paddingLeft: 24 + depth * 14 }}>
+              {t('folderTree.loading')}
+            </p>
+          ) : null}
           {error ? (
             <p className="ftree__hint ftree__hint--error" style={{ paddingLeft: 24 + depth * 14 }}>
-              读不到
+              {t('folderTree.unavailable')}
             </p>
           ) : null}
           {!loading && !error && children?.length === 0 ? (
             <p className="ftree__hint" style={{ paddingLeft: 24 + depth * 14 }}>
-              空
+              {t('folderTree.empty')}
             </p>
           ) : null}
           {children?.map((child) => (
@@ -160,19 +166,25 @@ export function FolderTree({
   favorites,
   onRemoveFavorite,
 }: FolderTreeProps): React.JSX.Element {
+  const { t } = useTranslation();
   return (
-    <div className="ftree" role="tree" aria-label="文件夹树">
+    <div className="ftree" role="tree" aria-label={t('folderTree.treeAria')}>
       <div className="ftree__head">
-        <span className="ftree__title" title="点名字＝在这里搜，箭头＝展开">
-          文件夹
+        <span className="ftree__title" title={t('folderTree.titleHint')}>
+          {t('folderTree.title')}
         </span>
-        <button type="button" className="ftree__collapse" onClick={onCollapse} title="收起文件夹栏（筛选仍然生效）">
+        <button
+          type="button"
+          className="ftree__collapse"
+          onClick={onCollapse}
+          title={t('folderTree.collapseTitle')}
+        >
           «
         </button>
       </div>
       {favorites.length > 0 ? (
         <div className="ftree__favs">
-          <p className="ftree__favs-title">常用</p>
+          <p className="ftree__favs-title">{t('folderTree.favorites')}</p>
           {favorites.map((folder) => (
             <div
               className={`ftree__row ftree__fav-row${scopedPath === folder.path ? ' is-on' : ''}`}
@@ -193,8 +205,8 @@ export function FolderTree({
               <button
                 type="button"
                 className="ftree__fav-remove"
-                aria-label={`从常用里移除 ${folder.name}`}
-                title="从常用里移除"
+                aria-label={t('folderTree.removeFavoriteAria', { name: folder.name })}
+                title={t('folderTree.removeFavorite')}
                 onClick={() => onRemoveFavorite(folder.path)}
               >
                 ×

@@ -1,3 +1,5 @@
+import i18n from '../i18n/config';
+
 // 文件类型树：大类 -> 子类 -> 扩展名（不含点、小写）。
 // 需求：需求.md R5（不少于 Everything 的 8 项：音频 / 压缩 / 文档 / 可执行 / 文件夹 /
 // 图片 / 视频，加上「全部」）、R8（.rp 原型必须有归属）、R2（每个子类都列出全部后缀）。
@@ -5,13 +7,13 @@
 
 export type SubType = {
   id: string;
-  label: string;
+  labelKey: string;
   exts: string[];
 };
 
 export type TypeGroup = {
   id: string;
-  label: string;
+  labelKey: string;
   subs: SubType[];
   /** 默认不索引、因而不在左侧展示（例如代码、数据库） */
   hiddenByDefault?: boolean;
@@ -22,153 +24,146 @@ export type GroupSelectionState = 'none' | 'some' | 'all';
 export const FILE_TYPE_GROUPS: readonly TypeGroup[] = [
   {
     id: 'doc',
-    label: '文档',
+    labelKey: 'fileTypes.groups.doc',
     subs: [
-      { id: 'doc.word', label: 'Word', exts: ['doc', 'docx', 'docm', 'rtf', 'odt', 'pages', 'wps'] },
-      { id: 'doc.text', label: '纯文本', exts: ['txt', 'text'] },
-      { id: 'doc.md', label: 'Markdown', exts: ['md', 'markdown', 'mdx'] },
-      { id: 'doc.pdf', label: 'PDF', exts: ['pdf'] },
-      { id: 'doc.tex', label: 'TeX', exts: ['tex', 'latex', 'bib'] },
-      { id: 'doc.ebook', label: '电子书', exts: ['epub', 'mobi', 'azw', 'azw3', 'fb2', 'djvu', 'chm'] },
-      { id: 'doc.mail', label: '邮件', exts: ['eml', 'msg', 'mbox', 'pst', 'ost'] },
-      { id: 'doc.mind', label: '思维导图', exts: ['xmind', 'mm', 'opml'] },
+      { id: 'doc.word', labelKey: 'fileTypes.subs.doc.word', exts: ['doc', 'docx', 'docm', 'rtf', 'odt', 'pages', 'wps'] },
+      { id: 'doc.text', labelKey: 'fileTypes.subs.doc.text', exts: ['txt', 'text'] },
+      { id: 'doc.md', labelKey: 'fileTypes.subs.doc.md', exts: ['md', 'markdown', 'mdx'] },
+      { id: 'doc.pdf', labelKey: 'fileTypes.subs.doc.pdf', exts: ['pdf'] },
+      { id: 'doc.tex', labelKey: 'fileTypes.subs.doc.tex', exts: ['tex', 'latex', 'bib'] },
+      { id: 'doc.ebook', labelKey: 'fileTypes.subs.doc.ebook', exts: ['epub', 'mobi', 'azw', 'azw3', 'fb2', 'djvu', 'chm'] },
+      { id: 'doc.mail', labelKey: 'fileTypes.subs.doc.mail', exts: ['eml', 'msg', 'mbox', 'pst', 'ost'] },
+      { id: 'doc.mind', labelKey: 'fileTypes.subs.doc.mind', exts: ['xmind', 'mm', 'opml'] },
     ],
   },
   {
     id: 'sheet',
-    label: '表格',
+    labelKey: 'fileTypes.groups.sheet',
     subs: [
-      { id: 'sheet.excel', label: 'Excel', exts: ['xls', 'xlsx', 'xlsm', 'xlsb', 'et'] },
-      { id: 'sheet.csv', label: 'CSV / TSV', exts: ['csv', 'tsv'] },
-      { id: 'sheet.numbers', label: 'Numbers / ODS', exts: ['numbers', 'ods'] },
+      { id: 'sheet.excel', labelKey: 'fileTypes.subs.sheet.excel', exts: ['xls', 'xlsx', 'xlsm', 'xlsb', 'et'] },
+      { id: 'sheet.csv', labelKey: 'fileTypes.subs.sheet.csv', exts: ['csv', 'tsv'] },
+      { id: 'sheet.numbers', labelKey: 'fileTypes.subs.sheet.numbers', exts: ['numbers', 'ods'] },
     ],
   },
   {
     id: 'slide',
-    label: '演示',
+    labelKey: 'fileTypes.groups.slide',
     subs: [
-      { id: 'slide.ppt', label: 'PowerPoint', exts: ['ppt', 'pptx', 'pps', 'ppsx', 'potx', 'dps'] },
-      { id: 'slide.key', label: 'Keynote', exts: ['key'] },
-      { id: 'slide.odp', label: 'ODP', exts: ['odp'] },
+      { id: 'slide.ppt', labelKey: 'fileTypes.subs.slide.ppt', exts: ['ppt', 'pptx', 'pps', 'ppsx', 'potx', 'dps'] },
+      { id: 'slide.key', labelKey: 'fileTypes.subs.slide.key', exts: ['key'] },
+      { id: 'slide.odp', labelKey: 'fileTypes.subs.slide.odp', exts: ['odp'] },
     ],
   },
   {
     id: 'image',
-    label: '图片',
+    labelKey: 'fileTypes.groups.image',
     subs: [
       {
-        id: 'image.raster',
-        label: '位图',
+        id: 'image.raster', labelKey: 'fileTypes.subs.image.raster',
         exts: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif', 'avif'],
       },
-      { id: 'image.vector', label: '矢量', exts: ['svg', 'eps'] },
-      { id: 'image.raw', label: '相机原始', exts: ['raw', 'cr2', 'cr3', 'nef', 'arw', 'dng', 'rw2', 'orf'] },
-      { id: 'image.icon', label: '图标', exts: ['ico', 'icns'] },
+      { id: 'image.vector', labelKey: 'fileTypes.subs.image.vector', exts: ['svg', 'eps'] },
+      { id: 'image.raw', labelKey: 'fileTypes.subs.image.raw', exts: ['raw', 'cr2', 'cr3', 'nef', 'arw', 'dng', 'rw2', 'orf'] },
+      { id: 'image.icon', labelKey: 'fileTypes.subs.image.icon', exts: ['ico', 'icns'] },
     ],
   },
   {
     id: 'video',
-    label: '视频',
+    labelKey: 'fileTypes.groups.video',
     subs: [
       {
-        id: 'video.common',
-        label: '常见格式',
+        id: 'video.common', labelKey: 'fileTypes.subs.video.common',
         exts: ['mp4', 'mov', 'm4v', 'avi', 'mkv', 'wmv', 'flv', 'webm', 'mpg', 'mpeg'],
       },
-      { id: 'video.pro', label: '专业素材', exts: ['mxf', 'r3d', 'braw', 'prproj', 'fcpxml'] },
-      { id: 'video.stream', label: '流媒体', exts: ['ts', 'm3u8', 'mpd'] },
-      { id: 'video.sub', label: '字幕', exts: ['srt', 'ass', 'ssa', 'vtt'] },
+      { id: 'video.pro', labelKey: 'fileTypes.subs.video.pro', exts: ['mxf', 'r3d', 'braw', 'prproj', 'fcpxml'] },
+      { id: 'video.stream', labelKey: 'fileTypes.subs.video.stream', exts: ['ts', 'm3u8', 'mpd'] },
+      { id: 'video.sub', labelKey: 'fileTypes.subs.video.sub', exts: ['srt', 'ass', 'ssa', 'vtt'] },
     ],
   },
   {
     id: 'audio',
-    label: '音频',
+    labelKey: 'fileTypes.groups.audio',
     subs: [
-      { id: 'audio.common', label: '常见格式', exts: ['mp3', 'wav', 'aac', 'm4a', 'ogg', 'wma', 'opus'] },
-      { id: 'audio.lossless', label: '无损', exts: ['flac', 'ape', 'aiff', 'alac', 'dsf'] },
-      { id: 'audio.project', label: '音频工程', exts: ['aup', 'logicx', 'ptx', 'als', 'flp', 'band'] },
+      { id: 'audio.common', labelKey: 'fileTypes.subs.audio.common', exts: ['mp3', 'wav', 'aac', 'm4a', 'ogg', 'wma', 'opus'] },
+      { id: 'audio.lossless', labelKey: 'fileTypes.subs.audio.lossless', exts: ['flac', 'ape', 'aiff', 'alac', 'dsf'] },
+      { id: 'audio.project', labelKey: 'fileTypes.subs.audio.project', exts: ['aup', 'logicx', 'ptx', 'als', 'flp', 'band'] },
     ],
   },
   {
     id: 'proto',
-    label: '原型 / 设计',
+    labelKey: 'fileTypes.groups.proto',
     subs: [
-      { id: 'proto.axure', label: 'Axure', exts: ['rp', 'rplib', 'rppkg'] },
-      { id: 'proto.source', label: '设计源文件', exts: ['psd', 'psb', 'ai', 'sketch', 'fig', 'xd', 'afdesign', 'cdr'] },
+      { id: 'proto.axure', labelKey: 'fileTypes.subs.proto.axure', exts: ['rp', 'rplib', 'rppkg'] },
+      { id: 'proto.source', labelKey: 'fileTypes.subs.proto.source', exts: ['psd', 'psb', 'ai', 'sketch', 'fig', 'xd', 'afdesign', 'cdr'] },
     ],
   },
   {
     id: 'archive',
-    label: '压缩包',
+    labelKey: 'fileTypes.groups.archive',
     subs: [
-      { id: 'archive.common', label: '压缩', exts: ['zip', 'rar', '7z'] },
-      { id: 'archive.tar', label: '归档', exts: ['tar', 'gz', 'bz2', 'xz', 'tgz', 'zst'] },
-      { id: 'archive.image', label: '镜像', exts: ['iso', 'img', 'dmg'] },
+      { id: 'archive.common', labelKey: 'fileTypes.subs.archive.common', exts: ['zip', 'rar', '7z'] },
+      { id: 'archive.tar', labelKey: 'fileTypes.subs.archive.tar', exts: ['tar', 'gz', 'bz2', 'xz', 'tgz', 'zst'] },
+      { id: 'archive.image', labelKey: 'fileTypes.subs.archive.image', exts: ['iso', 'img', 'dmg'] },
     ],
   },
   {
     id: 'code',
-    label: '代码',
+    labelKey: 'fileTypes.groups.code',
     subs: [
       {
-        id: 'code.frontend',
-        label: '前端',
+        id: 'code.frontend', labelKey: 'fileTypes.subs.code.frontend',
         exts: ['html', 'htm', 'css', 'scss', 'less', 'js', 'jsx', 'ts', 'tsx', 'vue', 'svelte'],
       },
       {
-        id: 'code.backend',
-        label: '后端 / 系统',
+        id: 'code.backend', labelKey: 'fileTypes.subs.code.backend',
         exts: ['py', 'rb', 'php', 'go', 'rs', 'java', 'kt', 'cs', 'c', 'h', 'cpp', 'hpp', 'swift', 'm', 'mm'],
       },
-      { id: 'code.script', label: '脚本', exts: ['sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd'] },
+      { id: 'code.script', labelKey: 'fileTypes.subs.code.script', exts: ['sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd'] },
       {
-        id: 'code.data',
-        label: '数据 / 配置',
+        id: 'code.data', labelKey: 'fileTypes.subs.code.data',
         exts: ['json', 'xml', 'yaml', 'yml', 'toml', 'ini', 'conf',  'sql'],
       },
     ],
   },
   {
     id: 'cad',
-    label: '图纸 / 三维',
+    labelKey: 'fileTypes.groups.cad',
     subs: [
-      { id: 'cad.drawing', label: 'CAD 图纸', exts: ['dwg', 'dxf', 'dwf'] },
+      { id: 'cad.drawing', labelKey: 'fileTypes.subs.cad.drawing', exts: ['dwg', 'dxf', 'dwf'] },
       {
-        id: 'cad.model',
-        label: '三维模型',
+        id: 'cad.model', labelKey: 'fileTypes.subs.cad.model',
         exts: ['skp', '3dm', 'stl', 'obj', 'fbx', 'gltf', 'glb', 'step', 'stp', 'igs', 'iges'],
       },
-      { id: 'cad.bim', label: 'BIM', exts: ['rvt', 'ifc'] },
+      { id: 'cad.bim', labelKey: 'fileTypes.subs.cad.bim', exts: ['rvt', 'ifc'] },
     ],
   },
   {
     id: 'exec',
-    label: '安装包 / 可执行',
+    labelKey: 'fileTypes.groups.exec',
     subs: [
       {
-        id: 'exec.installer',
-        label: '安装包',
+        id: 'exec.installer', labelKey: 'fileTypes.subs.exec.installer',
         exts: ['dmg', 'pkg', 'mpkg', 'exe', 'msi', 'deb', 'rpm', 'appimage'],
       },
     ],
   },
   {
     id: 'font',
-    label: '字体',
-    subs: [{ id: 'font.all', label: '字体文件', exts: ['ttf', 'otf', 'ttc', 'woff', 'woff2', 'fon'] }],
+    labelKey: 'fileTypes.groups.font',
+    subs: [{ id: 'font.all', labelKey: 'fileTypes.subs.font.all', exts: ['ttf', 'otf', 'ttc', 'woff', 'woff2', 'fon'] }],
   },
   {
     id: 'db',
-    label: '数据库',
-    subs: [{ id: 'db.all', label: '数据库文件', exts: ['db', 'sqlite', 'sqlite3', 'mdb', 'accdb', 'sql'] }],
+    labelKey: 'fileTypes.groups.db',
+    subs: [{ id: 'db.all', labelKey: 'fileTypes.subs.db.all', exts: ['db', 'sqlite', 'sqlite3', 'mdb', 'accdb', 'sql'] }],
   },
   {
     id: 'misc',
-    label: '其他',
+    labelKey: 'fileTypes.groups.misc',
     subs: [
-      { id: 'misc.torrent', label: '种子', exts: ['torrent'] },
-      { id: 'misc.calendar', label: '日历 / 联系人', exts: ['ics', 'vcf'] },
-      { id: 'misc.link', label: '快捷方式', exts: ['webloc', 'url', 'alias'] },
+      { id: 'misc.torrent', labelKey: 'fileTypes.subs.misc.torrent', exts: ['torrent'] },
+      { id: 'misc.calendar', labelKey: 'fileTypes.subs.misc.calendar', exts: ['ics', 'vcf'] },
+      { id: 'misc.link', labelKey: 'fileTypes.subs.misc.link', exts: ['webloc', 'url', 'alias'] },
     ],
   },
 ];
@@ -232,8 +227,8 @@ export function getSubChipLabel(subId: string): string {
     return subId;
   }
   return entry.group.subs.length === 1
-    ? entry.group.label
-    : `${entry.group.label} · ${entry.sub.label}`;
+    ? i18n.t(entry.group.labelKey)
+    : `${i18n.t(entry.group.labelKey)} · ${i18n.t(entry.sub.labelKey)}`;
 }
 
 // 规范化单个后缀：去空白、转小写、去掉前导点；含非法字符则丢弃。

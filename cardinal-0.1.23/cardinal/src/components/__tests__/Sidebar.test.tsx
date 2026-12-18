@@ -2,9 +2,23 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Sidebar } from '../Sidebar';
 import { FILE_TYPE_GROUPS, getGroupExts } from '../../constants/fileTypes';
+import zhCN from '../../i18n/resources/zh-CN.json';
+
+const tr = (key: string): string =>
+  (key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zhCN) as string | undefined) ?? key;
 import type { CustomFilter, FilterConfig, FilterState, SubSelection } from '../../hooks/useTypeFilters';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', async () => {
+  const zh = (await import('../../i18n/resources/zh-CN.json')).default as Record<string, unknown>;
+  const lookup = (key: string): unknown =>
+    key.split('.').reduce<unknown>((acc, part) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[part] : undefined), zh);
+  const translate = (key: string, options?: Record<string, unknown>): string => {
+    const raw = lookup(key);
+    if (typeof raw !== 'string') return key;
+    return raw.replace(/\{\{(\w+)\}\}/g, (match, name: string) => (options && name in options ? String(options[name]) : match));
+  };
+  return { useTranslation: () => ({ t: translate }), initReactI18next: { type: '3rdParty', init: () => {} }, };
+});
 
 const DOC_GROUP = FILE_TYPE_GROUPS.find((group) => group.id === 'doc')!;
 
@@ -70,9 +84,9 @@ describe('Sidebar：类型树', () => {
     renderSidebar();
     const doc = screen.getByRole('region', { name: '文档' });
     for (const sub of DOC_GROUP.subs) {
-      expect(within(doc).getByRole('checkbox', { name: sub.label })).toBeInTheDocument();
+      expect(within(doc).getByRole('checkbox', { name: tr(sub.labelKey) })).toBeInTheDocument();
       for (const ext of sub.exts) {
-        expect(within(doc).getByRole('button', { name: `${sub.label} .${ext}` })).toBeInTheDocument();
+        expect(within(doc).getByRole('button', { name: `${tr(sub.labelKey)} .${ext}` })).toBeInTheDocument();
       }
     }
   });

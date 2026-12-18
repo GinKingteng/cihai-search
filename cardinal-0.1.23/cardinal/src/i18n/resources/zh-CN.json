@@ -5,7 +5,9 @@
       "events": "搜索事件的文件名或路径"
     },
     "options": {
-      "caseSensitive": "切换区分大小写匹配"
+      "caseSensitive": "切换区分大小写匹配",
+      "caseSensitiveOnHint": "区分大小写已开启：A 与 a 视为不同文件",
+      "caseSensitiveOffHint": "区分大小写：开启后 A 与 a 视为不同文件"
     }
   },
   "stateDisplay": {
@@ -13,7 +15,10 @@
     "error": "搜索出现错误",
     "emptyTitle": "\"{{query}}\" 没有匹配结果",
     "emptyTitleAll": "没有匹配的文件",
-    "emptyMessage": "尝试调整关键字或筛选条件。"
+    "emptyMessage": "尝试调整关键字或筛选条件。",
+    "indexingTitle": "正在建立索引",
+    "indexingMessage": "索引建好后，结果会自动出现，不用手动刷新，也不用反复点筛选。",
+    "clearFilters": "清空筛选条件"
   },
   "columns": {
     "filename": "文件名",
@@ -92,7 +97,22 @@
     "resultsCount_other": "{{formatted}} 个结果",
     "duration": "{{value}} 毫秒",
     "resultsWithDuration": "{{results}} • {{duration}}",
-    "resultsTitle": "结果 • 耗时"
+    "resultsTitle": "结果 • 耗时",
+    "count": {
+      "yi": "{{value}} 亿+",
+      "wan": "{{value}} 万"
+    },
+    "scannedTitle": "已扫描 {{formatted}} 个文件",
+    "indexed": "已索引 {{formatted}} 个文件",
+    "durationTitle": "上一次搜索耗时",
+    "durationLabel": "用时 {{value}} 毫秒",
+    "total": "共 {{formatted}} 项",
+    "totalNone": "共 0 项",
+    "selected": " · 已选 {{formatted}} 项",
+    "searching": " · 搜索中",
+    "indexing": " · 索引中",
+    "preview": "预览",
+    "copyPaths": "复制路径"
   },
   "app": {
     "fullDiskAccess": {
@@ -109,7 +129,25 @@
       },
       "openSettings": "打开系统设置"
     },
-    "name": "磁海拾贝"
+    "name": "磁海拾贝",
+    "emptyNoFilters": "换个关键词，或检查文件名是否拼对。",
+    "emptyWithFilters": "实际查询：{{query}}。{{exts}}也可能真是没有——清空筛选只按关键词搜一次就能确定。",
+    "emptyWithFiltersExts": "按 {{count}} 个后缀在筛：{{exts}}。",
+    "expandFolderBar": "展开文件夹栏",
+    "expandFolderBarTitle": "展开文件夹栏（当前文件夹筛选仍在生效）",
+    "folderModeButton": "按文件夹",
+    "folderModeOff": "按文件夹查找：先选一个文件夹，再在里面筛",
+    "folderModeOn": "退出按文件夹查找，回到全盘",
+    "permissionAction": "去开启",
+    "permissionAutoHint": "在系统设置里打开开关后会自动继续，不用回来点按钮。",
+    "permissionLater": "先看看界面",
+    "permissionRecheck": "已开启，重新检查",
+    "permissionWarning": "未开启完全磁盘访问，可能搜不到部分文件",
+    "rescan": "重新扫描",
+    "rescanAria": "重新扫描",
+    "rescanWithErrors": "重新扫描（{{count}} 个错误）",
+    "settingsAria": "设置",
+    "settingsTitle": "设置（⌘,）"
   },
   "menu": {
     "about": "关于 {{appName}}",
@@ -182,7 +220,7 @@
       "dataLocation": "数据位置",
       "update": "更新",
       "feedback": "问题反馈",
-      "dataHint": "索引与配置只存在本机：{{dir}}（不上传文件信息；只有你点「检查更新」时才会连一次官网）",
+      "dataHint": "索引与配置只存在本机：{{dir}}（不上传文件名、路径或搜索内容；联网仅用于你手动点击时的更新检查，以及可在设置里关闭的匿名使用统计）",
       "versionLine": "{{version}} · 非正式版 · {{date}} 发布",
       "featuresText": "本地全盘搜索文件名、扩展名、路径；按类型与后缀精确筛选；支持排除、位置、大小、修改时间等条件；常用条件可存为「我的筛选」并拖动排序。",
       "versionText": "{{version}}（非正式版，功能仍可能变动）",
@@ -195,7 +233,18 @@
       "uptodate": "已是最新版本",
       "newVersion": "有新版本 {{version}}，",
       "goDownload": "去下载",
-      "checkFailed": "检查失败：{{message}}"
+      "checkFailed": "检查失败：{{message}}",
+      "authorName": "剑青藤",
+      "updateDate": "{{date}} 发布",
+      "updateNotes": "更新说明",
+      "uptodateWithVersion": "已是最新版本（{{version}}）",
+      "updateHint": "检查更新只访问官网版本清单（updates/latest.json），不会发送任何使用统计或文件信息。",
+      "errors": {
+        "generic": "检查失败，请稍后重试。",
+        "rateLimited": "请求过于频繁，请稍后再试。",
+        "network": "网络连接失败，请检查网络后重试。",
+        "parse": "更新信息无法解析，请稍后再试。"
+      }
     },
     "keys": {
       "global": "全局唤起窗口",
@@ -246,7 +295,14 @@
       "indexed": "当前已索引 {{n}} 个文件",
       "clickUnblock": "点击取消屏蔽",
       "clickBlock": "点击恢复索引该类型"
-    }
+    },
+    "usage": {
+      "label": "匿名使用统计",
+      "hint": "开启后，启动时发送一次匿名统计，退出时把本次使用时长记入本地队列，下次启动补发；不阻塞使用。",
+      "privacy": "为了了解各版本的使用情况、改进产品，应用会在启动时向青藤坊官网（jianqingteng.com）发送一次匿名统计，并在退出时把本次使用时长记入本地队列，于下次启动时一并发送。发送内容仅包括：随机生成的安装标识、应用版本、系统名称与版本、平台/架构、界面语言、渠道标识、打开/退出时间与本次使用时长（近似值）。不包含你的文件、路径、搜索词、文档内容、剪贴板或任何账号信息。断网时应用照常使用，统计会在以后有网时补发；同一数据不会重复计数。关闭后不再发送。关闭会清空本地待发送队列，重新开启后从下一次启动开始记录。"
+    },
+    "choiceAria": "{{name}}：{{option}}",
+    "colon": "："
   },
   "language": {
     "label": "语言",
@@ -290,7 +346,8 @@
     "reveal": "在 Finder 中显示",
     "copyFile": "复制文件",
     "copyPath": "复制路径",
-    "toggleSettings": "打开 / 关闭设置"
+    "toggleSettings": "打开 / 关闭设置",
+    "space": "空格"
   },
   "toast": {
     "copied": "已复制",
@@ -299,5 +356,794 @@
     "resetDone": "已恢复默认设置",
     "opened": "已在访达中显示",
     "indexStarted": "开始重建索引"
-  }
+  },
+  "typeFilterBar": {
+    "showSidebar": "筛选",
+    "restoredTitle": "只是提示：关闭后筛选条件不变",
+    "restored": "已沿用上次筛选",
+    "remove": "移除 {{label}}",
+    "more": "更多",
+    "moreCount": "等 {{count}} 项",
+    "clear": "清除",
+    "none": "未加筛选条件"
+  },
+  "exclude": {
+    "button": "排除",
+    "buttonTitle": "排除文件名里含这些词的结果；也可以在搜索框直接写 !词",
+    "dialogLabel": "排除设置",
+    "inputLabel": "排除关键词",
+    "placeholder": "备份, 副本（逗号或空格隔开）",
+    "inputTitle": "命中这些词的文件不显示；多个用逗号、顿号或空格隔开",
+    "modeLabel": "排除方式",
+    "modeAny": "命中任一就排除",
+    "modeAll": "全部命中才排除",
+    "modeAllTitle": "只有同时命中所有词的文件才排除",
+    "exampleAll": "例：填「备份 副本」，只有同时含这两个词的文件才排除。",
+    "exampleAny": "例：填「备份 副本」，含其中任意一个词的文件都会排除。",
+    "searchHintPrefix": "也可以直接在搜索框里写 ",
+    "searchHintCode": "!词",
+    "searchHintSuffix": "。",
+    "clear": "清空排除"
+  },
+  "folderPath": {
+    "ariaLabel": "文件夹路径",
+    "current": "当前位置",
+    "parent": "上一级",
+    "removeFavoriteHint": "从常用里移除这个文件夹",
+    "addFavoriteHint": "设为常用，下次直接点",
+    "favorited": "★ 已收藏",
+    "setFavorite": "☆ 设为常用",
+    "exitTitle": "退出按文件夹查找，回到全盘",
+    "allDisk": "全盘"
+  },
+  "folderTree": {
+    "collapseAria": "收起 {{name}}",
+    "expandAria": "展开 {{name}}",
+    "loading": "读取中…",
+    "unavailable": "读不到",
+    "empty": "空",
+    "treeAria": "文件夹树",
+    "titleHint": "点名字＝在这里搜，箭头＝展开",
+    "title": "文件夹",
+    "collapseTitle": "收起文件夹栏（筛选仍然生效）",
+    "favorites": "常用",
+    "removeFavoriteAria": "从常用里移除 {{name}}",
+    "removeFavorite": "从常用里移除",
+    "wholeDisk": "整块磁盘"
+  },
+  "permission": {
+    "recheck": "已开启，重新检查",
+    "later": "先看看"
+  },
+  "sidebar": {
+    "ariaLabel": "筛选",
+    "collapse": "收起筛选栏",
+    "scopeAria": "搜索范围",
+    "moreConditions": "更多条件",
+    "enabledCount": "{{count}} 项已启用",
+    "indexScope": "索引范围",
+    "ignoreHelp": "默认不搜：/Volumes、/private/var、/private/tmp、系统与用户缓存等 10 个目录。点这里打开设置修改。",
+    "helpIntro": "下面这些默认不进索引，所以搜不到（可在设置里改）：",
+    "helpSystem": "/System、/usr、/bin、/sbin 系统本体",
+    "helpAppBundles": ".app / .framework 等包内部：应用能搜到，应用里的资源不索引",
+    "helpCaches": "~/Library/Caches、Logs、/Library/Developer 缓存与日志",
+    "helpBuild": "node_modules、.git、DerivedData 等生成物",
+    "helpVolumes": "/Volumes、/private/var、~/.Trash",
+    "openPreferences": "去设置里修改",
+    "gotIt": "知道了",
+    "location": "位置",
+    "size": "大小",
+    "date": "时间",
+    "dateAria": "修改时间",
+    "excludeExts": "排除后缀",
+    "excludeExtsTitle": "这些后缀不显示；多个用逗号、顿号或空格隔开",
+    "remember": "下次打开沿用这次筛选",
+    "myFilters": "我的筛选",
+    "customEmpty": "常用的组合存下来就常驻在这里；按住左侧图标可排序。",
+    "filterName": "筛选名称",
+    "namePlaceholder": "名称，例如 Axure 原型",
+    "filterExts": "筛选后缀",
+    "extsPlaceholder": "后缀，逗号或空格隔开：rp, rplib",
+    "extsTitle": "多个后缀用逗号、顿号或空格隔开",
+    "filterKeyword": "筛选关键词",
+    "keywordPlaceholder": "文件名包含（可不填）",
+    "save": "保存",
+    "cancel": "取消",
+    "add": "添加",
+    "new": "新建",
+    "noticeAtLeastOne": "填名称、后缀或关键词，至少填一项",
+    "delete": "删除",
+    "edit": "编辑",
+    "editAria": "编辑 {{name}}",
+    "deleteAria": "删除 {{name}}",
+    "anyExts": "不限后缀",
+    "keywordContains": "　文件名含「{{keyword}}」",
+    "allTypes": "全部类型",
+    "dragHint": "拖动可排序",
+    "dragTitle": "按住任意位置拖动排序（{{label}}）",
+    "title": "筛选",
+    "pathPlaceholder": "/Users/我/工作",
+    "pathTitle": "只在这个目录里找，留空 = 全盘",
+    "indexScopeHelp": "索引范围说明"
+  },
+  "filters": {
+    "conditionSub": "{{group}} · {{sub}}",
+    "conditionSubChosen": "{{group}} · {{sub}}（{{chosen}}）",
+    "scopeFolders": "仅文件夹",
+    "scopeIncludeFolders": "包含文件夹",
+    "location": "位置：{{path}}",
+    "sizeFallback": "大小",
+    "dateFallback": "时间",
+    "excludeAll": "排除：{{terms}}",
+    "excludeAnd": " 且 ",
+    "excludeWord": "排除「{{word}}」",
+    "excludeSuffixes": "排除后缀 {{exts}}",
+    "size": {
+      "any": "不限大小",
+      "lt1mb": "小于 1 MB",
+      "gt10mb": "大于 10 MB",
+      "gt100mb": "大于 100 MB",
+      "gt1gb": "大于 1 GB"
+    },
+    "date": {
+      "any": "不限时间",
+      "today": "今天修改",
+      "thisweek": "本周修改",
+      "thismonth": "本月修改",
+      "pastmonth": "近 30 天修改",
+      "thisyear": "今年修改"
+    },
+    "scope": {
+      "files": "仅文件",
+      "all": "全部",
+      "folders": "仅文件夹"
+    }
+  },
+  "fileTypes": {
+    "groups": {
+      "doc": "文档",
+      "sheet": "表格",
+      "slide": "演示",
+      "image": "图片",
+      "video": "视频",
+      "audio": "音频",
+      "proto": "原型 / 设计",
+      "archive": "压缩包",
+      "code": "代码",
+      "cad": "图纸 / 三维",
+      "exec": "安装包 / 可执行",
+      "font": "字体",
+      "db": "数据库",
+      "misc": "其他"
+    },
+    "subs": {
+      "doc": {
+        "word": "Word",
+        "text": "纯文本",
+        "md": "Markdown",
+        "pdf": "PDF",
+        "tex": "TeX",
+        "ebook": "电子书",
+        "mail": "邮件",
+        "mind": "思维导图"
+      },
+      "sheet": {
+        "excel": "Excel",
+        "csv": "CSV / TSV",
+        "numbers": "Numbers / ODS"
+      },
+      "slide": {
+        "ppt": "PowerPoint",
+        "key": "Keynote",
+        "odp": "ODP"
+      },
+      "image": {
+        "raster": "位图",
+        "vector": "矢量",
+        "raw": "相机原始",
+        "icon": "图标"
+      },
+      "video": {
+        "common": "常见格式",
+        "pro": "专业素材",
+        "stream": "流媒体",
+        "sub": "字幕"
+      },
+      "audio": {
+        "common": "常见格式",
+        "lossless": "无损",
+        "project": "音频工程"
+      },
+      "proto": {
+        "axure": "Axure",
+        "source": "设计源文件"
+      },
+      "archive": {
+        "common": "压缩",
+        "tar": "归档",
+        "image": "镜像"
+      },
+      "code": {
+        "frontend": "前端",
+        "backend": "后端 / 系统",
+        "script": "脚本",
+        "data": "数据 / 配置"
+      },
+      "cad": {
+        "drawing": "CAD 图纸",
+        "model": "三维模型",
+        "bim": "BIM"
+      },
+      "exec": {
+        "installer": "安装包"
+      },
+      "font": {
+        "all": "字体文件"
+      },
+      "db": {
+        "all": "数据库文件"
+      },
+      "misc": {
+        "torrent": "种子",
+        "calendar": "日历 / 联系人",
+        "link": "快捷方式"
+      }
+    }
+  },
+  "blockedTypes": {
+    "groups": {
+      "temp": {
+        "label": "临时文件与下载中间态",
+        "hint": "写到一半的、下载没完成的，留着也没法用"
+      },
+      "editor": {
+        "label": "编辑器交换文件",
+        "hint": "关掉编辑器就没了"
+      },
+      "lock": {
+        "label": "锁文件与进程标记",
+        "hint": "程序运行时的占用标记"
+      },
+      "db": {
+        "label": "数据库内部文件",
+        "hint": "数据库的分片、索引、日志，单独拿出来打不开"
+      },
+      "build": {
+        "label": "编译与字节码产物",
+        "hint": "构建时自动生成，删了会重新生成"
+      },
+      "log": {
+        "label": "日志与系统配置",
+        "hint": "程序自己记的流水账"
+      },
+      "artifact": {
+        "label": "构建中间产物与打包资源",
+        "hint": "编译、打包时生成，重建即得"
+      },
+      "meta": {
+        "label": "包内部的关系与缓存表",
+        "hint": "Office、压缩包、Swift 模块内部的登记表"
+      }
+    },
+    "dirGroups": {
+      "deps": {
+        "label": "依赖与构建目录",
+        "hint": "删掉能重新生成，不是你写的文件"
+      },
+      "cache": {
+        "label": "缓存与日志目录",
+        "hint": "程序自己用的暂存区"
+      },
+      "tooling": {
+        "label": "工具与版本库目录",
+        "hint": "Git、包管理器、开发工具的内部数据"
+      },
+      "editor": {
+        "label": "编辑器与 AI 工具的数据目录",
+        "hint": "按本机实测逐条确认过的噪音源"
+      },
+      "venv": {
+        "label": "虚拟环境",
+        "hint": "名字匹配即跳过：这个目录里全是第三方库"
+      },
+      "appdata": {
+        "label": "应用数据里的机器目录",
+        "hint": "即使把「其他应用数据」打开索引，这些也不进；聊天目录另有白名单"
+      }
+    },
+    "machineRules": {
+      "hash": {
+        "label": "长哈希文件名",
+        "detail": "16 位以上的十六进制名字（如 0061fb5a0103478e2e2655d39820b32）；带 _0 / _t / _thumb 尾巴也算。微信加密图片、浏览器缓存块都是这种名字，搜到也打不开。"
+      },
+      "junk": {
+        "label": "系统垃圾文件名",
+        "detail": "Thumbs.db、desktop.ini、.DS_Store、.localized。"
+      }
+    },
+    "chatScopedNote": "聊天记录数据库（.db）、加密图片与语音块（.dat/.silk）、同步索引（.idx/.sync）在聊天目录里屏蔽；收到的文件、图片、视频保留原扩展名，照样能搜到。"
+  },
+  "changelog": [
+    {
+      "status": "英文界面补齐、检查更新与匿名使用统计",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "匿名使用统计（默认开启，可在「设置 → 通用」关闭）：启动时发送一次匿名事件，退出时记录本次使用时长并在下次启动补发；不含文件、路径、搜索词或账号信息",
+            "设置里新增「匿名使用统计」开关与说明；更新检查会显示新版本的发布日期和更新说明",
+            "英文模式补齐全部界面文案（筛选栏、文件夹树、状态栏、排除弹层、错误提示、更新日志等），语言切换即时生效并记住"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "「获取更新」与关于页下载链接统一指向青藤坊官网磁海拾贝页面（带渠道参数 c=cihai）",
+            "检查更新只访问官网版本清单，不再附带额外的统计请求；失败时显示可读提示"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "英文模式下多处残留中文、窗口标题与关于页作者名未本地化的问题",
+            "偏好设置开关切换时条件调用 Hook 导致的潜在崩溃"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.9",
+      "date": "2026-12-16",
+      "time": "10:00",
+      "status": "列表字段能自己选、自己排序",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "结果列表字段可自定义：类型、扩展名、所在文件夹、完整路径、大小、修改时间、创建时间、文件名，8 个字段自由勾选显示（文件名始终显示）",
+            "新增「字段」按钮放在筛选栏右侧，紧挨列表：点击弹出字段设置，按住左侧把手拖拽即可调整左右顺序，也可用键盘上下键调序",
+            "字段顺序与显隐立即生效并记住；新增按类型、扩展名、所在文件夹、完整路径排序"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "字段设置从「偏好设置」里移到列表旁，不用再进设置页找",
+            "列宽随字段显隐自动重新分配"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "收起左侧筛选栏后列表不再出现空白列/空白行"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.7",
+      "date": "2026-12-10",
+      "time": "23:40",
+      "status": "操作有反馈了，排除弹层不再被裁",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "复制路径、复制文件、保存设置、恢复默认、在访达中显示，做完会在窗口底部弹一条提示，1.6 秒后自己消失",
+            "复制失败会显示红色的「复制失败」，不再静默失败",
+            "设置里的语言可以切换，界面文字跟着变（设置页、菜单、托盘提示已接入）"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "排除关键词的弹层原先被工具栏卡片裁掉半截，现在完整展开；下方空间不够时自动翻到按钮上方",
+            "应用页「最新版」按钮按发布日期判定，版本号口径变化时不会再指向旧包"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.5",
+      "date": "2026-12-07",
+      "time": "10:56",
+      "status": "设置里可以检查更新",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "「设置 → 关于」里多了一个检查更新按钮。点一下才会联网，平时不联网、不上传任何文件信息（此为 beta.5 当时的行为；0.1.0-beta.10 起已加入可关闭的匿名使用统计，见最新条目）",
+            "检查更新只发送：当前版本号、系统版本、一个安装时随机生成的匿名标识（用来统计有多少人在用，不包含文件名、路径、搜索词）（该匿名标识请求已在 0.1.0-beta.10 移除，现在检查更新只访问官网版本清单）"
+          ]
+        },
+        {
+          "title": "已知限制",
+          "items": [
+            "默认不自动检查，也不会在后台偷偷联网；只有你自己点按钮才会发生这一次请求（beta.5 当时的行为；0.1.0-beta.10 起匿名使用统计默认开启，可在设置关闭）"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.4",
+      "date": "2026-12-04",
+      "time": "11:45",
+      "status": "拖拽重做 + 屏蔽清单全面梳理",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "拖拽排序重做：整行按住就能拖，拖起来后整行跟着指针走（浮起 + 投影），原位留一条虚线空位表示落点，松手才换位",
+            "拖到列表上下边缘自动滚动，不用先滚再拖；拖到一半按 Esc 取消",
+            "屏蔽清单拆成四类、全部可见：后缀 / 整个目录 / 文件名规则 / 聊天目录内额外屏蔽",
+            "目录级新增：虚拟环境（.venv*/venv/site-packages 等）、编辑器与 AI 工具的数据目录（.trae/.cursor/.vscode/.mnemon/.agent-browser…）、依赖与构建目录、缓存与日志目录",
+            "应用数据里的 Containers / Group Containers / pnpm 一律不进索引（微信、QQ 的聊天目录走白名单例外，照常可搜）",
+            "文件名级新增：16 位以上的十六进制哈希名（含 _0 / _t / _thumb 尾巴）不进索引；.rmeta/.rlib/.dll/.map/.asar/.timestamp 等构建产物后缀也屏蔽"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "去掉顶部渐变品牌卡（占地方），索引状态与已索引文件数回到最底下的状态行",
+            "启动阶段如果前端出错，窗口不再是一片空白，会直接显示错误原因"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "索引条目 17,672 → 13,787（-22%），去掉的是 .venv、.trae、哈希名缓存块这类不会有人去搜的东西",
+            "设置页「屏蔽的文件类型」里能直接看到哪 60 多个后缀、哪些目录被挡"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.3",
+      "date": "2026-12-04",
+      "time": "11:30",
+      "status": "微信默认可搜 + 保存后不再空白",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "微信 / QQ 聊天文件默认进索引：收到的文件、图片、视频、发出的附件都能按文件名搜到（企业微信、飞书、钉钉同样适用）",
+            "设置里「微信 / QQ 聊天文件」单独一个开关，关掉就整块不索引",
+            "聊天目录内额外屏蔽：聊天数据库 .db、加密图片与语音 .dat/.silk、同步索引 .idx/.sync，并在设置页写明",
+            "屏蔽清单按「为什么屏蔽」分组显示（临时文件、编辑器交换、锁、数据库内部、编译产物、日志、包内登记表），点标签即可取消屏蔽",
+            "自己补的后缀单独成组，看得见、点一下就撤"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "保存索引设置后列表显示「没有文件」、要随手点一下才出结果：配置现在只下发一次，索引建好后自动用当前条件重查",
+            "索引重建期间不再误报「没有匹配的文件」，改为显示「正在建立索引」与已处理文件数",
+            "微信目录里收到的视频与文件之前被 video/attach 整目录挡掉，现在能搜到"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "整体视觉对齐「流量看板」：顶部渐变品牌卡、搜索与筛选合成一张卡片、侧栏与结果区圆角卡片、底部瘦身成一行说明",
+            "顶部状态徽标直接回答「现在能不能搜」：索引就绪 / 索引中 / 正在建立索引"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.2",
+      "date": "2026-12-03",
+      "time": "20:30",
+      "status": "索引范围对齐业界",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "默认范围收敛到「仅我的文件」，系统与应用内部数据不进索引",
+            "原型与工程图类型补齐：.rp/.rpprj/.vsdx/.vsd/.drawio/.dwg/.dxf/.psd/.ai/.sketch/.fig 都能按类型筛到",
+            "设置页减少竖向占用：屏蔽清单收进一处统一编辑"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "设置项改为「字段在上、内容在下」，输入框与路径列表撑满宽度，不再被挤出可视区",
+            "开关改成「关闭 / 开启」二选一，状态一眼可见"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "系统本体（/System、/usr、/bin、/sbin 等）不再进索引",
+            "应用包内部（.app/.framework/.bundle 里的 Frameworks、Resources、Patches）不再遍历，应用本身仍可搜到",
+            "node_modules、.git、DerivedData、__pycache__、Caches、Logs 任意层级跳过",
+            "默认忽略清单扩到 30 条：系统用户模板、说明文档、输入法、示例音频、Homebrew、Xcode 派生数据、iPhone 备份",
+            "照片/视频/音乐「库」按包处理：库本身可见，内部不遍历"
+          ]
+        },
+        {
+          "title": "新增",
+          "items": [
+            "默认范围改为「仅我的文件」（与 Raycast / Alfred 一致），实测索引 409,192 → 83,211 条（含微信 59,804）",
+            "隐藏文件与隐藏目录一视同仁：.gitignore / .gitattributes / .DS_Store 等一律不索引",
+            "按类型分类屏蔽机器生成文件：数据库内部（.ldb/.sst/.db/.sqlite）、编译产物（.o/.dylib/.class）、锁与进程标记（.lock/.pid）、日志（.log）",
+            "设置里公开「默认屏蔽的文件类型」清单，并支持自定义额外屏蔽后缀",
+            "开关重做：状态与草稿联动、带「已开启/已关闭」文字，解决点不动与状态不明",
+            "聊天工具按新版目录结构清理：cache/attach/video/emoticon/app_data 等不进索引，聊天库与收到的文件保留",
+            "补齐 Rust/JS 构建目录（target、coverage、.next）与 .rels 后缀",
+            "文件级规则优先于白名单：微信目录里的 .DS_Store/.rels 不再漏出",
+            "微信 / QQ 聊天数据走白名单例外：父目录被排除也会继续下降索引",
+            "设置 → 索引 增加「搜索范围」预设与「包含应用数据（微信等）」开关"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "忽略清单变更后未通知后端重建索引，导致设置不生效"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.2",
+      "date": "2026-12-03",
+      "time": "18:06",
+      "status": "默认窗口尺寸",
+      "groups": [
+        {
+          "title": "优化",
+          "items": [
+            "默认窗口 1520×920，开箱即容下「筛选｜文件夹｜五列列表」全展开",
+            "时间列最小宽度提到 172，完整显示「2026-09-21 02:15:16」不再省略",
+            "不启用文件夹模式时，列表自动占满剩余宽度",
+            "五列常显，放不下改为横向滚动（不再自动隐藏字段）"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.2",
+      "date": "2026-12-03",
+      "time": "17:40",
+      "status": "文件夹栏可收起",
+      "groups": [
+        {
+          "title": "优化",
+          "items": [
+            "文件夹栏可收成 30px 竖条，收起只影响视觉，文件夹筛选继续生效；点「按文件夹」自动置为展开"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "侧栏或文件夹栏变化后列宽不重算，导致右侧列被切、出现横向滚动"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "17:29",
+      "status": "三栏并存",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "类型筛选｜文件夹｜文件列表 三栏并存，文件夹范围与类型条件叠加生效"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "空间不足时自动把窗口拉宽（上限为屏幕宽度减 80）"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "17:20",
+      "status": "文件夹树按访达层级",
+      "groups": [
+        {
+          "title": "优化",
+          "items": [
+            "文件夹树根节点改为启动磁盘（Macintosh HD），层级与访达一致",
+            "点文件夹名自动展开该层，选中项自动滚入可视区"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "16:53",
+      "status": "更新日志与关于",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "设置新增「更新日志」页，按时间与版本记录每次改动"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "关于页补充功能、版本、发布时间、改造作者、上游项目、协议、数据位置"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "16:46",
+      "status": "按文件夹查找",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "条件条新增「按文件夹」入口，可在选定文件夹范围内搜索（含子文件夹）",
+            "索引设置支持系统目录选择器，不用手抄路径"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "依赖升级导致 Tauri 前后端版本不匹配、构建失败"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "16:24",
+      "status": "设置改整页",
+      "groups": [
+        {
+          "title": "优化",
+          "items": [
+            "设置改为整页，左侧是设置自己的导航（常规/索引/快捷键/关于）"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "设置打开后无法关闭、左侧仍是筛选栏",
+            "问号说明气泡被侧栏裁剪",
+            "按 Esc 会连窗口一起隐藏"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "16:13",
+      "status": "深色适配",
+      "groups": [
+        {
+          "title": "修复",
+          "items": [
+            "深色模式下卡片底色写死白色，文字看不见"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "15:47",
+      "status": "定名与图标",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "定名「磁海拾贝」，重绘图标：深海 + 贝壳 + 放大镜",
+            "许可文本随应用分发"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "15:30",
+      "status": "右键菜单与设置",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "右键菜单改为自绘：圆角、悬停强调、快捷键右对齐",
+            "设置补充快捷键一览与关于信息"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "15:24",
+      "status": "版式重做",
+      "groups": [
+        {
+          "title": "优化",
+          "items": [
+            "版式对齐流量看板：浅灰底 + 白色圆角卡片 + 大留白，行高 44",
+            "表头加重加高，五列左对齐"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "时间列被截断成「2022-12-…」",
+            "无筛选时条件条占着一整条空白"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "15:12",
+      "status": "排除条件",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "排除关键字：命中任一 / 全部命中 两种语义",
+            "排除后缀"
+          ]
+        },
+        {
+          "title": "修复",
+          "items": [
+            "排除入口从侧栏移到搜索栏，按关键字排除而不是按筛选项"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "14:50",
+      "status": "筛选体系成型",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "每个后缀可单独勾选，类型三态由后缀推导",
+            "我的筛选：名称 + 后缀 + 关键词，可拖动排序",
+            "位置 / 大小 / 修改时间等高级条件"
+          ]
+        },
+        {
+          "title": "优化",
+          "items": [
+            "行高、字号、表头、列宽整列可拖"
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-beta.1",
+      "date": "2026-12-03",
+      "time": "13:40",
+      "status": "首个可用版本",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "本地全盘搜索：文件名、扩展名、路径",
+            "类型体系：15 个大类、300+ 后缀全部可见",
+            "空结果给出实际查询串，可一键清空筛选",
+            "完全磁盘访问引导：自动检测、授权后自动继续"
+          ]
+        }
+      ]
+    }
+  ]
 }

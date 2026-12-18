@@ -507,8 +507,8 @@ function App() {
           <button
             type="button"
             className="tb-icon"
-            title={rescanErrors > 0 ? `重新扫描（${rescanErrors} 个错误）` : '重新扫描'}
-            aria-label="重新扫描"
+            title={rescanErrors > 0 ? t('app.rescanWithErrors', { count: rescanErrors }) : t('app.rescan')}
+            aria-label={t('app.rescanAria')}
             disabled={lifecycleState === 'Initializing'}
             onClick={requestRescan}
           >
@@ -521,7 +521,7 @@ function App() {
             type="button"
             className={`filter-folder${folderMode ? ' is-on' : ''}`}
             aria-pressed={folderMode}
-            title={folderMode ? '退出按文件夹查找，回到全盘' : '按文件夹查找：先选一个文件夹，再在里面筛'}
+            title={folderMode ? t('app.folderModeOn') : t('app.folderModeOff')}
             onClick={() => {
               const next = !folderMode;
               setFolderMode(next);
@@ -541,7 +541,7 @@ function App() {
                 fill="currentColor"
               />
             </svg>
-            按文件夹
+            {t('app.folderModeButton')}
           </button>
           <div className="filter-types" ref={typeFilterWrapRef}>
             <TypeFilterBar
@@ -551,7 +551,7 @@ function App() {
                   ? [
                       {
                         key: 'case-sensitive',
-                        label: '区分大小写',
+                        label: caseSensitiveLabel,
                         remove: () => updateSearchParams({ caseSensitive: false }),
                       },
                     ]
@@ -574,8 +574,8 @@ function App() {
           <button
             type="button"
             className={`filter-settings${isPreferencesOpen ? ' is-on' : ''}`}
-            title="设置（⌘,）"
-            aria-label="设置"
+            title={t('app.settingsTitle')}
+            aria-label={t('app.settingsAria')}
             aria-pressed={isPreferencesOpen}
             onClick={() => (isPreferencesOpen ? closePreferences() : openPreferences())}
           >
@@ -644,8 +644,8 @@ function App() {
               <button
                 type="button"
                 className="ftree-rail"
-                aria-label="展开文件夹栏"
-                title="展开文件夹栏（当前文件夹筛选仍在生效）"
+                aria-label={t('app.expandFolderBar')}
+                title={t('app.expandFolderBarTitle')}
                 onClick={() => {
                   setFolderPaneCollapsed(false);
                   void ensureWindowWidth(LAYOUT_WIDTH.threePane);
@@ -679,12 +679,17 @@ function App() {
               onClearTypeFilters={typeFilters.clearAll}
               emptyHint={
                 typeFilters.activeConditions.length > 0
-                  ? `实际查询：${effectiveQuery}。${
-                      typeFilters.exts.length > 0
-                        ? `按 ${typeFilters.exts.length} 个后缀在筛：${typeFilters.exts.join(' ')}。`
-                        : ''
-                    }也可能真是没有——清空筛选只按关键词搜一次就能确定。`
-                  : '换个关键词，或检查文件名是否拼对。'
+                  ? t('app.emptyWithFilters', {
+                      query: effectiveQuery,
+                      exts:
+                        typeFilters.exts.length > 0
+                          ? t('app.emptyWithFiltersExts', {
+                              count: typeFilters.exts.length,
+                              exts: typeFilters.exts.join(' '),
+                            })
+                          : '',
+                    })
+                  : t('app.emptyNoFilters')
               }
               searchErrorMessage={searchErrorMessage}
               currentQuery={currentQuery}
@@ -708,8 +713,8 @@ function App() {
           permissionWarning={
             fullDiskAccessStatus === 'denied' && fdaDismissed
               ? {
-                  label: '未开启完全磁盘访问，可能搜不到部分文件',
-                  actionLabel: '去开启',
+                  label: t('app.permissionWarning'),
+                  actionLabel: t('app.permissionAction'),
                   onAction: () => {
                     setFdaDismissed(false);
                     void recheckFullDiskAccess();
@@ -747,10 +752,10 @@ function App() {
           disabled={isCheckingFullDiskAccess}
           actionLabel={openSettingsLabel}
           onRecheck={recheckFullDiskAccess}
-          recheckLabel="已开启，重新检查"
+          recheckLabel={t('app.permissionRecheck')}
           onLater={() => setFdaDismissed(true)}
-          laterLabel="先看看界面"
-          autoHint="在系统设置里打开开关后会自动继续，不用回来点按钮。"
+          laterLabel={t('app.permissionLater')}
+          autoHint={t('app.permissionAutoHint')}
         />
       )}
       <ToastHost />

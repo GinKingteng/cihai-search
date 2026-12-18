@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import i18n from '../i18n/config';
 
 export type SubdirEntry = {
   name: string;
@@ -19,7 +20,7 @@ export function parentOf(path: string): string {
 export function baseName(path: string): string {
   const trimmed = path.replace(/\/+$/, '');
   if (trimmed === '' || trimmed === '/') {
-    return '整块磁盘';
+    return i18n.t('folderTree.wholeDisk');
   }
   return trimmed.slice(trimmed.lastIndexOf('/') + 1) || trimmed;
 }
@@ -28,10 +29,12 @@ export function baseName(path: string): string {
 export function breadcrumbOf(path: string): Array<{ label: string; path: string }> {
   const trimmed = path.replace(/\/+$/, '');
   if (!trimmed || trimmed === '/') {
-    return [{ label: '整块磁盘', path: '/' }];
+    return [{ label: i18n.t('folderTree.wholeDisk'), path: '/' }];
   }
   const parts = trimmed.split('/').filter(Boolean);
-  const crumbs: Array<{ label: string; path: string }> = [{ label: '整块磁盘', path: '/' }];
+  const crumbs: Array<{ label: string; path: string }> = [
+    { label: i18n.t('folderTree.wholeDisk'), path: '/' },
+  ];
   let acc = '';
   for (const part of parts) {
     acc += `/${part}`;

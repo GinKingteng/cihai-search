@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { breadcrumbOf, parentOf } from '../utils/folderTree';
 
 type FolderPathBarProps = {
@@ -33,12 +34,13 @@ export function FolderPathBar({
   isFavorite,
   onToggleFavorite,
 }: FolderPathBarProps): React.JSX.Element {
+  const { t } = useTranslation();
   const current = scopedPath.trim() || '/';
   const crumbs = breadcrumbOf(current);
 
   return (
-    <div className="fpb" aria-label="文件夹路径">
-      <div className="fpb__crumbs" role="navigation" aria-label="当前位置">
+    <div className="fpb" aria-label={t('folderPath.ariaLabel')}>
+      <div className="fpb__crumbs" role="navigation" aria-label={t('folderPath.current')}>
         {crumbs.map((crumb, index) => (
           <span className="fpb__item" key={crumb.path}>
             {index > 0 ? (
@@ -61,8 +63,13 @@ export function FolderPathBar({
 
       <div className="fpb__actions">
         {current !== '/' ? (
-          <button type="button" className="fpb__btn" onClick={() => onChange(parentOf(current))} title="上一级">
-            上一级
+          <button
+            type="button"
+            className="fpb__btn"
+            onClick={() => onChange(parentOf(current))}
+            title={t('folderPath.parent')}
+          >
+            {t('folderPath.parent')}
           </button>
         ) : null}
         {current !== '/' ? (
@@ -71,13 +78,13 @@ export function FolderPathBar({
             className={`fpb__btn${isFavorite ? ' is-on' : ''}`}
             aria-pressed={isFavorite}
             onClick={onToggleFavorite}
-            title={isFavorite ? '从常用里移除这个文件夹' : '设为常用，下次直接点'}
+            title={isFavorite ? t('folderPath.removeFavoriteHint') : t('folderPath.addFavoriteHint')}
           >
-            {isFavorite ? '★ 已收藏' : '☆ 设为常用'}
+            {isFavorite ? t('folderPath.favorited') : t('folderPath.setFavorite')}
           </button>
         ) : null}
-        <button type="button" className="fpb__btn" onClick={onExit} title="退出按文件夹查找，回到全盘">
-          全盘
+        <button type="button" className="fpb__btn" onClick={onExit} title={t('folderPath.exitTitle')}>
+          {t('folderPath.allDisk')}
         </button>
       </div>
     </div>

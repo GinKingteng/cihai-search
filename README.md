@@ -25,13 +25,13 @@ Everything for Windows is fast because it keeps an index. Spotlight is not a fil
 - **Global hotkey** — summon it from anywhere with `⌘ Space` by default, or record your own combination in Preferences.
 - **Stays on your current desktop** — the window opens where you are, including over full-screen apps, instead of dragging you back to another Space.
 - **Ignore rules** — skips caches, thumbnails, package-manager stores, and chat-app media by default, with a visible list you can edit.
-- **No background network** — nothing is sent while you search. The only request the app can make is when you press "Check for updates" in Settings: version, macOS version, and a random install ID. No filenames, no paths, no search terms. No analytics SDK, no crash reporter.
+- **Private by default, transparent about stats** — nothing is sent while you search, and filenames, paths, search terms and file contents never leave your Mac. Anonymous usage statistics (on by default, switchable off in Settings → General) send only your app version, platform/architecture, OS version, UI language, time zone offset, a random install ID, and open/exit events with session duration. Open events are queued a few seconds after launch and sent in batches; exit events are queued locally and sent on the next launch; failed sends stay queued. Turning the switch off clears the queue and stops collection. Checking for updates (only when you press the button) fetches the official version manifest. No crash reporter.
 
 ## Download
 
 **[macOS build (Apple Silicon, macOS 12+)]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/en/app/cihai?c=gh)
 
-Version `0.1.0-beta.9`, 7.5 MB.
+Version `0.1.0-beta.10`, 7.5 MB.
 
 > This build is **not signed with an Apple Developer certificate**. On first launch, macOS may refuse to open it. Open System Settings → Privacy & Security, then click **Open Anyway** next to the Cihai warning. You only need to do this once.
 

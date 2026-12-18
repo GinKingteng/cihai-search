@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 type PermissionOverlayProps = {
   title: string;
@@ -31,6 +32,7 @@ export function PermissionOverlay({
   recheckLabel,
   autoHint,
 }: PermissionOverlayProps): React.JSX.Element {
+  const { t } = useTranslation();
   return (
     <div className="permission-overlay">
       <div className="permission-card" role="dialog" aria-modal="true">
@@ -51,12 +53,12 @@ export function PermissionOverlay({
           </button>
           {onRecheck ? (
             <button type="button" className="permission-secondary" onClick={onRecheck}>
-              {recheckLabel ?? '已开启，重新检查'}
+              {recheckLabel ?? t('permission.recheck')}
             </button>
           ) : null}
           {onLater ? (
             <button type="button" className="permission-secondary" onClick={onLater}>
-              {laterLabel ?? '先看看'}
+              {laterLabel ?? t('permission.later')}
             </button>
           ) : null}
         </div>

@@ -19,11 +19,12 @@ import {
 } from '../utils/globalShortcuts';
 import {
   BLOCKED_GROUPS,
-  CHAT_SCOPED_NOTE,
+  CHAT_SCOPED_NOTE_KEY,
   CHAT_SCOPED_SUFFIXES,
   MACHINE_NAME_RULES,
   SKIP_DIR_GROUPS,
 } from '../constants/blockedTypes';
+import { getUsageEnabled, setUsageEnabled as persistUsageEnabled } from '../lib/usage';
 import {
   addBlockedSuffix,
   buildIgnoreList,
@@ -37,7 +38,6 @@ import {
   APP_AUTHOR,
   APP_DATA_DIR,
   APP_LICENSE,
-  APP_NAME,
   APP_RELEASE_DATE,
   APP_UPSTREAM,
   APP_VERSION,
@@ -53,26 +53,29 @@ const OnOffChoice = ({
   name: string;
   value: boolean;
   onChange: (next: boolean) => void;
-}): React.JSX.Element => (
-  <div className="preferences-segmented" role="radiogroup" aria-label={name}>
-    {[
-      { label: i18n.t('preferences.off'), on: false },
-      { label: i18n.t('preferences.on'), on: true },
-    ].map((option) => (
-      <button
-        key={option.label}
-        type="button"
-        role="radio"
-        aria-checked={value === option.on}
-        aria-label={`${name}：${option.label}`}
-        className={`preferences-segmented__btn${value === option.on ? ' is-on' : ''}`}
-        onClick={() => onChange(option.on)}
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
-);
+}): React.JSX.Element => {
+  const { t } = useTranslation();
+  return (
+    <div className="preferences-segmented" role="radiogroup" aria-label={name}>
+      {[
+        { label: t('preferences.off'), on: false },
+        { label: t('preferences.on'), on: true },
+      ].map((option) => (
+        <button
+          key={String(option.on)}
+          type="button"
+          role="radio"
+          aria-checked={value === option.on}
+          aria-label={t('preferences.choiceAria', { name, option: option.label })}
+          className={`preferences-segmented__btn${value === option.on ? ' is-on' : ''}`}
+          onClick={() => onChange(option.on)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 type PreferencesOverlayProps = {
   open: boolean;
@@ -97,6 +100,11 @@ type PreferencesOverlayProps = {
 };
 
 type SectionKey = 'general' | 'index' | 'keys' | 'changelog' | 'about';
+
+type ChangelogLocalizedEntry = {
+  status: string;
+  groups: { title: string; items: string[] }[];
+};
 
 const SECTIONS: Array<{ key: SectionKey; labelKey: string }> = [
   { key: 'general', labelKey: 'preferences.sections.general' },
@@ -137,10 +145,15 @@ export function PreferencesOverlay({
   onExcludeExtsChange,
 }: PreferencesOverlayProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const localizedChangelog = t('changelog', { returnObjects: true }) as unknown as ChangelogLocalizedEntry[];
+  const changelogList = Array.isArray(localizedChangelog) ? localizedChangelog : [];
   const [section, setSection] = useState<SectionKey>('general');
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'uptodate' | 'available' | 'error'>('idle');
   const [latestVersion, setLatestVersion] = useState('');
-  const [updateError, setUpdateError] = useState('');
+  const [updateErrorKey, setUpdateErrorKey] = useState('');
+  const [latestNotes, setLatestNotes] = useState('');
+  const [latestDate, setLatestDate] = useState('');
+  const [usageEnabled, setUsageEnabledState] = useState<boolean>(() => getUsageEnabled());
   const [thresholdInput, setThresholdInput] = useState<string>(() => sortThreshold.toString());
 
   // 全局唤起快捷键：存 localStorage，改了立刻重注册，失败就退回原来的
@@ -385,44 +398,46 @@ export function PreferencesOverlay({
     notify(t('toast.resetDone'));
   };
 
-  if (!open) {
-    return null;
-  }
-
-  // 检查更新：先发一次匿名计数（只在用户主动点的时候发），再问 Tauri 有没有新版本。
+  // 检查更新：只访问官网版本清单（Tauri updater latest.json），不再发送任何计数/上报请求。
   const checkForUpdates = useCallback(async () => {
     setUpdateState('checking');
-    setUpdateError('');
+    setUpdateErrorKey('');
     try {
-      let vid = '';
-      try {
-        vid = window.localStorage.getItem('cardinal.installId') ?? '';
-        if (!vid) {
-          vid = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
-          window.localStorage.setItem('cardinal.installId', vid);
-        }
-      } catch {
-        vid = '';
-      }
-      if (vid) {
-        const qs = new URLSearchParams({ vid, v: APP_VERSION, os: 'macos' });
-        fetch(`https://www.jianqingteng.com/qingtengfang/api/ping.php?${qs.toString()}`).catch(() => {});
-      }
-
-      const result = await invoke<{ version: string } | null>('check_update');
+      const result = await invoke<{
+        version: string;
+        current?: string;
+        notes?: string | null;
+        date?: string | null;
+      } | null>('check_update');
       if (result && result.version) {
         setLatestVersion(result.version);
+        setLatestNotes(result.notes ?? '');
+        setLatestDate(result.date ?? '');
         setUpdateState('available');
       } else {
+        setLatestVersion('');
+        setLatestNotes('');
+        setLatestDate('');
         setUpdateState('uptodate');
       }
     } catch (err) {
-      setUpdateError(String(err));
+      const raw = String(err ?? '');
+      let key = 'preferences.about.errors.generic';
+      if (/429|rate.?limit|too many/i.test(raw)) {
+        key = 'preferences.about.errors.rateLimited';
+      } else if (/json|parse|deserial|invalid/i.test(raw)) {
+        key = 'preferences.about.errors.parse';
+      } else if (/timed?\s*out|timeout|dns|connect|network|request|unreachable|resolve|offline/i.test(raw)) {
+        key = 'preferences.about.errors.network';
+      }
+      setUpdateErrorKey(key);
       setUpdateState('error');
     }
   }, []);
+
+  if (!open) {
+    return null;
+  }
 
   return (
     <div className="preferences-page" role="region" aria-label={t('preferences.title')}>
@@ -478,6 +493,23 @@ export function PreferencesOverlay({
                 </div>
                 <div className="preferences-control">
                   <LanguageSwitcher className="preferences-language" />
+                </div>
+              </div>
+              <div className="preferences-row">
+                <div className="preferences-row__details">
+                  <p className="preferences-label">{t('preferences.usage.label')}</p>
+                  <p className="preferences-hint">{t('preferences.usage.hint')}</p>
+                  <p className="preferences-hint">{t('preferences.usage.privacy')}</p>
+                </div>
+                <div className="preferences-control">
+                  <OnOffChoice
+                    name={t('preferences.usage.label')}
+                    value={usageEnabled}
+                    onChange={(next) => {
+                      persistUsageEnabled(next);
+                      setUsageEnabledState(next);
+                    }}
+                  />
                 </div>
               </div>
               <div className="preferences-row">
@@ -643,8 +675,8 @@ export function PreferencesOverlay({
                   {BLOCKED_GROUPS.map((group) => (
                     <div className="blocked-group" key={group.id}>
                       <div className="blocked-group__head">
-                        <span className="blocked-group__label">{group.label}</span>
-                        <span className="blocked-group__hint">{group.hint}</span>
+                        <span className="blocked-group__label">{t(group.labelKey)}</span>
+                        <span className="blocked-group__hint">{t(group.hintKey)}</span>
                       </div>
                       <div className="blocked-group__chips">
                         {group.suffixes.map((suffix) => {
@@ -704,14 +736,14 @@ export function PreferencesOverlay({
                   ) : null}
                 </div>
 
-                <p className="blocked-note">{CHAT_SCOPED_NOTE}</p>
+                <p className="blocked-note">{t(CHAT_SCOPED_NOTE_KEY)}</p>
 
                 <div className="blocked-groups">
                   {SKIP_DIR_GROUPS.map((group) => (
                     <div className="blocked-group" key={group.id}>
                       <div className="blocked-group__head">
-                        <span className="blocked-group__label">{t('preferences.index.groupDir', { name: group.label })}</span>
-                        <span className="blocked-group__hint">{group.hint}</span>
+                        <span className="blocked-group__label">{t('preferences.index.groupDir', { name: t(group.labelKey) })}</span>
+                        <span className="blocked-group__hint">{t(group.hintKey)}</span>
                       </div>
                       <div className="blocked-group__chips">
                         {group.dirs.map((dir) => (
@@ -730,8 +762,10 @@ export function PreferencesOverlay({
                     </div>
                     <ul className="blocked-rules">
                       {MACHINE_NAME_RULES.map((rule) => (
-                        <li key={rule.label}>
-                          <b>{rule.label}</b>：{rule.detail}
+                        <li key={rule.id}>
+                          <b>{t(rule.labelKey)}</b>
+                          {t('preferences.colon')}
+                          {t(rule.detailKey)}
                         </li>
                       ))}
                     </ul>
@@ -850,29 +884,35 @@ export function PreferencesOverlay({
           {section === 'changelog' ? (
             <section className="preferences-section" aria-label={t('preferences.sections.changelog')}>
               <div className="changelog">
-                {CHANGELOG.map((entry, index) => (
-                  // 同一版本可能有多条（不同批次），key 里带上序号，避免条目被 React 丢掉
-                  <article className="changelog__entry" key={`${entry.version}-${entry.date}-${index}`}>
-                    <header className="changelog__head">
-                      <span className="changelog__version">{entry.version}</span>
-                      <span className="changelog__date">
-                        {entry.date} {entry.time}
-                      </span>
-                      <span className="changelog__status">{entry.status}</span>
-                    </header>
-                    {entry.groups.map((group, groupIndex) => (
-                      // 同一版本里「新增/优化」可能各写两段，key 带上序号
-                      <div className="changelog__group" key={`${group.title}-${groupIndex}`}>
-                        <p className="changelog__group-title">{group.title}</p>
-                        <ul className="changelog__list">
-                          {group.items.map((item, itemIndex) => (
-                            <li key={`${item}-${itemIndex}`}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </article>
-                ))}
+                {CHANGELOG.map((entry, index) => {
+                  const localized = changelogList[index];
+                  if (!localized) {
+                    return null;
+                  }
+                  return (
+                    // 同一版本可能有多条（不同批次），key 里带上序号，避免条目被 React 丢掉
+                    <article className="changelog__entry" key={`${entry.version}-${entry.date}-${index}`}>
+                      <header className="changelog__head">
+                        <span className="changelog__version">{entry.version}</span>
+                        <span className="changelog__date">
+                          {entry.date} {entry.time}
+                        </span>
+                        <span className="changelog__status">{localized.status}</span>
+                      </header>
+                      {localized.groups.map((group, groupIndex) => (
+                        // 同一版本里「新增/优化」可能各写两段，key 带上序号
+                        <div className="changelog__group" key={`${group.title}-${groupIndex}`}>
+                          <p className="changelog__group-title">{group.title}</p>
+                          <ul className="changelog__list">
+                            {group.items.map((item, itemIndex) => (
+                              <li key={`${item}-${itemIndex}`}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </article>
+                  );
+                })}
               </div>
             </section>
           ) : null}
@@ -907,7 +947,7 @@ export function PreferencesOverlay({
                   </div>
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.author')}</span>
-                    <span className="about-row__value">{APP_AUTHOR}</span>
+                    <span className="about-row__value">{t('preferences.about.authorName', { author: APP_AUTHOR })}</span>
                   </div>
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.upstream')}</span>
@@ -944,6 +984,7 @@ export function PreferencesOverlay({
                       >
                         {updateState === 'checking' ? t('preferences.about.checking') : t('preferences.about.checkUpdate')}
                       </button>
+                      <span className="about-update__hint">{t('preferences.about.updateHint')}</span>
                       {updateState === 'available' ? (
                         <span className="about-update__hint">
                           {t('preferences.about.newVersion', { version: latestVersion })}
@@ -951,22 +992,35 @@ export function PreferencesOverlay({
                             className="about-update__link"
                             onClick={(e) => {
                               e.preventDefault();
-                              void openUrl('https://www.jianqingteng.com/qingtengfang/app/cihai/download');
+                              void openUrl('https://www.jianqingteng.com/qingtengfang/app/cihai/download?c=cihai');
                             }}
-                            href="https://www.jianqingteng.com/qingtengfang/app/cihai/download"
+                            href="https://www.jianqingteng.com/qingtengfang/app/cihai/download?c=cihai"
                           >
                             {t('preferences.about.goDownload')}
                           </a>
+                          {latestDate ? (
+                            <span className="about-update__date">
+                              {t('preferences.about.updateDate', { date: latestDate })}
+                            </span>
+                          ) : null}
+                          {latestNotes ? (
+                            <span className="about-update__notes">
+                              <span className="about-update__notes-label">
+                                {t('preferences.about.updateNotes')}
+                              </span>
+                              <span className="about-update__notes-body">{latestNotes}</span>
+                            </span>
+                          ) : null}
                         </span>
                       ) : null}
                       {updateState === 'uptodate' ? (
                         <span className="about-update__hint about-update__hint--ok">
-                          {t('preferences.about.uptodate')}
+                          {t('preferences.about.uptodateWithVersion', { version: APP_VERSION })}
                         </span>
                       ) : null}
                       {updateState === 'error' ? (
                         <span className="about-update__hint about-update__hint--error">
-                          {t('preferences.about.checkFailed', { message: updateError })}
+                          {t('preferences.about.checkFailed', { message: t(updateErrorKey) })}
                         </span>
                       ) : null}
                     </span>

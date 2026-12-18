@@ -6,11 +6,13 @@ import { initializeAppMenu } from './menu';
 import { initializeTauriEventRuntime } from './runtime/tauriEventRuntime';
 import { initializeGlobalShortcuts } from './utils/globalShortcuts';
 import { initializeThemePreference } from './theme';
+import { initializeUsageTracking } from './lib/usage';
 
 initializeThemePreference();
 void initializeGlobalShortcuts();
 void initializeAppMenu();
 void initializeTauriEventRuntime();
+initializeUsageTracking();
 
 const rootElement = document.getElementById('root');
 

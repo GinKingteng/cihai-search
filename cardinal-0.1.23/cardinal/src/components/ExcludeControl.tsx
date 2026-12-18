@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 import type { ExcludeMode } from '../hooks/useTypeFilters';
 
@@ -18,6 +19,7 @@ const VIEWPORT_MARGIN = 12;
 // 关键字排除：和搜索框放在一起，排掉「命中这些词」的结果。
 // 也可以直接在搜索框里写 !词，这里只是把它做成看得见的入口。
 export function ExcludeControl({ value, mode, onChange, onModeChange }: ExcludeControlProps): React.JSX.Element {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export function ExcludeControl({ value, mode, onChange, onModeChange }: ExcludeC
         className={`exclude__btn${words.length > 0 ? ' is-on' : ''}`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="排除文件名里含这些词的结果；也可以在搜索框直接写 !词"
+        title={t('exclude.buttonTitle')}
         onClick={() => setOpen((value) => !value)}
       >
         <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
@@ -102,7 +104,7 @@ export function ExcludeControl({ value, mode, onChange, onModeChange }: ExcludeC
           <path d="M10.6 10.6L14 14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
           <path d="M5.2 7h3.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        排除
+        {t('exclude.button')}
         {words.length > 0 ? <span className="exclude__count">{words.length}</span> : null}
       </button>
 
@@ -112,47 +114,49 @@ export function ExcludeControl({ value, mode, onChange, onModeChange }: ExcludeC
               className="exclude__pop"
               ref={popRef}
               role="dialog"
-              aria-label="排除设置"
+              aria-label={t('exclude.dialogLabel')}
               style={{ left: pos.left, top: pos.top }}
             >
               <input
                 className="exclude__input"
-                aria-label="排除关键词"
+                aria-label={t('exclude.inputLabel')}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                placeholder="备份, 副本（逗号或空格隔开）"
-                title="命中这些词的文件不显示；多个用逗号、顿号或空格隔开"
+                placeholder={t('exclude.placeholder')}
+                title={t('exclude.inputTitle')}
                 spellCheck={false}
                 autoComplete="off"
               />
-              <div className="exclude__modes" role="group" aria-label="排除方式">
+              <div className="exclude__modes" role="group" aria-label={t('exclude.modeLabel')}>
                 <button
                   type="button"
                   className={`exclude__mode${mode === 'any' ? ' is-on' : ''}`}
                   aria-pressed={mode === 'any'}
                   onClick={() => onModeChange('any')}
                 >
-                  命中任一就排除
+                  {t('exclude.modeAny')}
                 </button>
                 <button
                   type="button"
                   className={`exclude__mode${mode === 'all' ? ' is-on' : ''}`}
                   aria-pressed={mode === 'all'}
-                  title="只有同时命中所有词的文件才排除"
+                  title={t('exclude.modeAllTitle')}
                   onClick={() => onModeChange('all')}
                 >
-                  全部命中才排除
+                  {t('exclude.modeAll')}
                 </button>
               </div>
               <p className="exclude__hint">
                 {mode === 'all'
-                  ? '例：填「备份 副本」，只有同时含这两个词的文件才排除。'
-                  : '例：填「备份 副本」，含其中任意一个词的文件都会排除。'}
-                也可以直接在搜索框里写 <code>!词</code>。
+                  ? t('exclude.exampleAll')
+                  : t('exclude.exampleAny')}
+                {t('exclude.searchHintPrefix')}
+                <code>{t('exclude.searchHintCode')}</code>
+                {t('exclude.searchHintSuffix')}
               </p>
               {words.length > 0 ? (
                 <button type="button" className="exclude__clear" onClick={() => onChange('')}>
-                  清空排除
+                  {t('exclude.clear')}
                 </button>
               ) : null}
             </div>,
