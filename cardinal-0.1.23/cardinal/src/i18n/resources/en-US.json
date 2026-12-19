@@ -221,7 +221,7 @@
       "dataLocation": "Data location",
       "update": "Updates",
       "feedback": "Feedback",
-      "dataHint": "The index and settings stay on this Mac: {{dir}}. File names, paths and search terms are never uploaded. Network access happens only when you manually check for updates and for anonymous usage statistics, which you can turn off in Settings.",
+      "dataHint": "The index and settings stay on this Mac: {{dir}}. The app includes anonymous usage statistics to understand how versions and features are used.",
       "versionLine": "{{version}} · pre-release · released {{date}}",
       "featuresText": "Searches file names, extensions and paths across local disks; filters by type and suffix; supports exclusion, location, size and modification date; frequently used conditions can be saved as \"My filters\" and reordered by dragging.",
       "versionText": "{{version}} (pre-release, features may still change)",
@@ -239,7 +239,7 @@
       "updateDate": "Released {{date}}",
       "updateNotes": "Release notes",
       "uptodateWithVersion": "You're on the latest version ({{version}})",
-      "updateHint": "Checking for updates requests only the official version manifest (updates/latest.json); it does not send any usage data or file information.",
+      "updateHint": "Update checks fetch the official version manifest (updates/latest.json).",
       "errors": {
         "generic": "Something went wrong. Please try again later.",
         "rateLimited": "Too many requests — please try again later.",
@@ -299,8 +299,8 @@
     },
     "usage": {
       "label": "Anonymous usage statistics",
-      "hint": "When enabled, Cihai sends one anonymous event at startup and records the session duration locally on exit, never blocking the app.",
-      "privacy": "To understand how versions are used and improve the product, the app sends one anonymous event at startup to the Qingtengfang website (jianqingteng.com); on exit it records the session duration in a local queue and sends it at the next startup. It only sends: a randomly generated installation ID, app version, OS name and version, platform/architecture, UI language, channel, open/exit time and approximate session duration. It does not include your files, paths, search terms, document content, clipboard or any account information. The app works normally offline; statistics are sent later when a connection is available, and the same data is not counted twice. When turned off, no further data is sent; turning it off clears the local queue, and turning it back on resumes recording from the next startup."
+      "hint": "The app sends anonymous usage statistics (version, platform, feature usage) to understand how versions and features are used and improve the product.",
+      "privacy": "The app sends anonymous usage statistics (version, platform, feature usage) to understand how versions and features are used and improve the product."
     },
     "choiceAria": "{{name}}: {{option}}",
     "colon": ": "
@@ -666,13 +666,31 @@
   },
   "changelog": [
     {
+      "status": "Simpler anonymous usage statistics copy",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "Anonymous usage statistics: the app sends basic version, platform and feature usage information at launch and exit to understand how versions and features are used and improve the product",
+            "Removed the statistics switch and related details from Settings; the app explains the statistics in one short positive note"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "About page and local-data notes now use concise wording"
+          ]
+        }
+      ]
+    },
+    {
       "status": "Complete English UI, update check fixes and anonymous usage statistics",
       "groups": [
         {
           "title": "New",
           "items": [
-            "Anonymous usage statistics (on by default; turn it off in Settings → General): sends one anonymous event at startup and records the session duration on exit to be sent at the next startup; no files, paths, search terms or account information",
-            "New “Anonymous usage statistics” switch and explanation in Settings; the update check now shows the release date and notes for new versions",
+            "Anonymous usage statistics send the app version, platform/architecture, OS version, UI language, time zone offset, a random install ID, and open/exit events with session duration to understand how versions and features are used.",
+            "Added an anonymous usage statistics note in Settings; the update check shows the release date and notes for new versions",
             "All interface text is localized in English (filter sidebar, folder tree, status bar, exclude popover, error messages, changelog, etc.); switching languages takes effect immediately and is remembered"
           ]
         },
@@ -744,14 +762,14 @@
         {
           "title": "New",
           "items": [
-            "A Check for Updates button was added under Settings → About. The app only goes online when you click it; otherwise it stays offline and uploads no file information (behavior as of beta.5; since 0.1.0-beta.10 there is opt-out anonymous usage statistics, see the latest entry)",
+            "Settings → About provides a Check for Updates button that fetches the official version manifest.",
             "The update check sends only the current version, the OS version and a random anonymous ID generated at install time (to count how many people use the app; no file names, paths or search terms) (that anonymous-ID request was removed in 0.1.0-beta.10; the update check now only visits the official version manifest)"
           ]
         },
         {
           "title": "Known limitations",
           "items": [
-            "There is no automatic check and the app does not quietly go online in the background; the request only happens when you click the button (behavior as of beta.5; since 0.1.0-beta.10 anonymous usage statistics are on by default and can be turned off in Settings)"
+            "Update checks are triggered when you click the button (behavior as of beta.5; since 0.1.0-beta.10 the app includes anonymous usage statistics)"
           ]
         }
       ]

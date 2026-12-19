@@ -24,7 +24,6 @@ import {
   MACHINE_NAME_RULES,
   SKIP_DIR_GROUPS,
 } from '../constants/blockedTypes';
-import { getUsageEnabled, setUsageEnabled as persistUsageEnabled } from '../lib/usage';
 import {
   addBlockedSuffix,
   buildIgnoreList,
@@ -153,7 +152,6 @@ export function PreferencesOverlay({
   const [updateErrorKey, setUpdateErrorKey] = useState('');
   const [latestNotes, setLatestNotes] = useState('');
   const [latestDate, setLatestDate] = useState('');
-  const [usageEnabled, setUsageEnabledState] = useState<boolean>(() => getUsageEnabled());
   const [thresholdInput, setThresholdInput] = useState<string>(() => sortThreshold.toString());
 
   // 全局唤起快捷键：存 localStorage，改了立刻重注册，失败就退回原来的
@@ -499,17 +497,6 @@ export function PreferencesOverlay({
                 <div className="preferences-row__details">
                   <p className="preferences-label">{t('preferences.usage.label')}</p>
                   <p className="preferences-hint">{t('preferences.usage.hint')}</p>
-                  <p className="preferences-hint">{t('preferences.usage.privacy')}</p>
-                </div>
-                <div className="preferences-control">
-                  <OnOffChoice
-                    name={t('preferences.usage.label')}
-                    value={usageEnabled}
-                    onChange={(next) => {
-                      persistUsageEnabled(next);
-                      setUsageEnabledState(next);
-                    }}
-                  />
                 </div>
               </div>
               <div className="preferences-row">

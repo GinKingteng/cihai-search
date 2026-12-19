@@ -9,7 +9,6 @@ import {
   initializeUsageTracking,
   readUsageQueue,
   recordUsageExit,
-  setUsageEnabled,
 } from '../usage';
 
 vi.mock('@tauri-apps/api/window', () => ({
@@ -117,23 +116,13 @@ describe('匿名使用统计', () => {
     expect(exit.duration_s!).toBeLessThanOrEqual(86400);
   });
 
-  it('关闭开关清空队列并停止采集；测试用强制关闭生效', async () => {
+  it('测试用强制关闭生效，统计默认开启', async () => {
     vi.useFakeTimers();
-    window.localStorage.setItem(__test__.QUEUE_KEY, JSON.stringify([makeEvent()]));
-    setUsageEnabled(false);
-    expect(getUsageEnabled()).toBe(false);
-    expect(window.localStorage.getItem(__test__.QUEUE_KEY)).toBeNull();
-
-    initializeUsageTracking();
-    await vi.advanceTimersByTimeAsync(6000);
-    expect(readUsageQueue()).toHaveLength(0);
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    setUsageEnabled(true);
     expect(getUsageEnabled()).toBe(true);
-
     (window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__ = true;
     expect(getUsageEnabled()).toBe(false);
+    (window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__ = false;
+    expect(getUsageEnabled()).toBe(true);
   });
 
   it('4xx（429 除外）丢弃该批，429/5xx 保留队列；损坏队列清空重建', async () => {

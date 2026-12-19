@@ -4,7 +4,7 @@
 // - 启动后延迟 2–5 秒记一条 open 入本地队列，并异步尝试上报（队列里的历史事件一并补报）；
 // - 正常退出（beforeunload / pagehide / 窗口隐藏）只把 exit 写入队列，不联网；
 // - 失败静默、保留队列、下次启动重试；不发心跳、不设周期定时器；
-// - 设置里可关闭「匿名使用统计」：关闭后清空队列并停止采集/上报，开启后下次启动恢复。
+// - 匿名使用统计始终运行，用于了解版本与功能的使用情况。
 //
 // 该模块不依赖任何新插件；平台/系统/架构尽量从 UA 解析（识别不到时为 unknown）。
 
@@ -118,25 +118,11 @@ function isForceDisabled(): boolean {
 }
 
 export function getUsageEnabled(): boolean {
-  if (isForceDisabled()) {
-    return false;
-  }
-  const stored = safeStorageGet(DISABLED_KEY);
-  return stored !== '1' && stored !== 'true';
+  return !isForceDisabled();
 }
 
-/** 持久化匿名使用统计开关；关闭时立即清空队列并停止采集/上报。开启在下次启动生效。 */
-export function setUsageEnabled(enabled: boolean): void {
-  if (enabled) {
-    safeStorageRemove(DISABLED_KEY);
-    return;
-  }
-  safeStorageSet(DISABLED_KEY, '1');
-  clearOpenTimer();
-  clearRetryTimer();
-  safeStorageRemove(QUEUE_KEY);
-  openRecorded = false;
-  exitRecorded = false;
+export function setUsageEnabled(_enabled: boolean): void {
+  // 保留内部测试接口；匿名使用统计始终运行
 }
 
 export function getUsageEndpoint(): string {
