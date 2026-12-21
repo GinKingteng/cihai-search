@@ -11,7 +11,7 @@ import subprocess
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "磁海拾贝"
-VERSION = "0.1.0-beta.13"
+VERSION = "1.0.0"
 ARCH = "arm64"
 APP_PATH = os.path.join("/Applications", APP_NAME + ".app")
 OUT_DIR = os.path.join(BASE, "产物")
@@ -19,7 +19,7 @@ STAGE = os.path.join(BASE, ".dmg-stage")
 DMG = os.path.join(OUT_DIR, f"{APP_NAME}-{VERSION}-{ARCH}.dmg")
 
 NOTICE = f"""{APP_NAME} · 安装说明
-版本 {VERSION}（非正式版）· {ARCH}
+版本 {VERSION} · {ARCH}
 
 一、系统要求
 - Apple Silicon 机型（M1/M2/M3/M4）；Intel 机型暂时不能用。
