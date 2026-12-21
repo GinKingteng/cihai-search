@@ -2,7 +2,7 @@
 
 磁海拾贝的版本变更记录。每个版本的安装包都在 [Releases](https://github.com/GinKingteng/cihai-search/releases) 页。
 
-## 0.1.0-beta.12
+## 0.1.0-beta.13
 
 <sub>2026-12-21</sub>
 

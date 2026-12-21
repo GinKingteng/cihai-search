@@ -3395,7 +3395,7 @@ button:active:not(:disabled) {
   gap: 14px;
   flex: 1;
   width: 100%;
-  max-width: 1000px;
+  max-width: none;
   margin: 0 auto;
   min-height: 0;
 }
@@ -4670,7 +4670,7 @@ button:active:not(:disabled) {
   flex: none;
   gap: 16px;
   width: 100%;
-  max-width: 1000px;
+  max-width: none;
   margin: 0 auto;
   padding: 0 4px 14px;
   background: transparent;
