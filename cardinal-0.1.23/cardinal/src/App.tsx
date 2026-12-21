@@ -270,6 +270,20 @@ function App() {
     i18n,
   });
 
+  // 设置页打开时，顶栏的搜索/筛选区和背后的工作区不可交互（右上角齿轮本身仍可点）。
+  const toolbarTopRef = useRef<HTMLDivElement | null>(null);
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const nodes = [toolbarTopRef.current, filterBarRef.current, workspaceRef.current];
+    for (const node of nodes) {
+      if (node) {
+        // 用属性写法：jsdom 没有实现 inert 的 IDL 属性，直接赋值在测试里不会留下痕迹
+        node.toggleAttribute('inert', isPreferencesOpen);
+      }
+    }
+  }, [isPreferencesOpen]);
+
   // 索引重建完成（Initializing/Updating → Ready）后用当前条件自动重查一次。
   // 保存设置、手动重建、首次建立索引都会走这里：
   // 之前没这一步，保存配置后列表停在空结果上，得随手点一下才出文件。
@@ -460,32 +474,9 @@ function App() {
   return (
     <>
       <main className="container" aria-hidden={showFullDiskAccessOverlay}>
-        {isPreferencesOpen ? (
-          <PreferencesOverlay
-            open={isPreferencesOpen}
-            onClose={closePreferences}
-            sortThreshold={sortThreshold}
-            defaultSortThreshold={DEFAULT_SORTABLE_RESULT_THRESHOLD}
-            onSortThresholdChange={setSortThreshold}
-            trayIconEnabled={trayIconEnabled}
-            onTrayIconEnabledChange={setTrayIconEnabled}
-            watchRoot={watchRoot ?? defaultWatchRoot}
-            defaultWatchRoot={defaultWatchRoot}
-            onWatchConfigChange={handleWatchConfigChange}
-            ignorePaths={ignorePaths}
-            defaultIgnorePaths={defaultIgnorePaths}
-            onReset={() => {
-              handleResetPreferences();
-              setColumnConfig(DEFAULT_COLUMN_CONFIG);
-            }}
-            themeResetToken={preferencesResetToken}
-            scannedFiles={scannedFiles}
-            excludeExts={typeFilters.state.advanced.excludeExts}
-            onExcludeExtsChange={(value) => typeFilters.setAdvanced({ excludeExts: value })}
-          />
-        ) : (
-        <>
         <div className="toolbar-card">
+        <div className="toolbar-card__top">
+        <div className="toolbar-card__search" ref={toolbarTopRef}>
         <SearchBar
           inputRef={searchInputRef}
           placeholder={searchPlaceholder}
@@ -515,8 +506,25 @@ function App() {
             ↻
           </button>
         </SearchBar>
+        </div>
+        <button
+          type="button"
+          className={`app-settings-button${isPreferencesOpen ? ' is-on' : ''}`}
+          title={t('app.settingsAria')}
+          aria-label={t('app.settingsAria')}
+          aria-pressed={isPreferencesOpen}
+          onClick={() => openPreferences()}
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <path
+              fill="currentColor"
+              d="M19.14 12.936c.036-.304.06-.612.06-.936s-.024-.632-.07-.936l2.03-1.578a.5.5 0 0 0 .12-.642l-1.922-3.323a.5.5 0 0 0-.605-.216l-2.39.96a7.02 7.02 0 0 0-1.62-.936l-.36-2.54a.5.5 0 0 0-.496-.425h-3.844a.5.5 0 0 0-.497.425l-.36 2.54a7.02 7.02 0 0 0-1.62.936l-2.39-.96a.5.5 0 0 0-.605.216L2.74 8.844a.5.5 0 0 0 .12.642l2.03 1.578a7.994 7.994 0 0 0 0 1.872l-2.03 1.578a.5.5 0 0 0-.12.642l1.922 3.323a.5.5 0 0 0 .605.216l2.39-.96c.5.383 1.043.699 1.62.936l.36 2.54a.5.5 0 0 0 .497.425h3.844a.5.5 0 0 0 .496-.425l.36-2.54a7.02 7.02 0 0 0 1.62-.936l2.39.96a.5.5 0 0 0 .605-.216l1.922-3.323a.5.5 0 0 0-.12-.642l-2.03-1.578ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
+            />
+          </svg>
+        </button>
+        </div>
 
-        <div className="filter-bar">
+        <div className="filter-bar" ref={filterBarRef}>
           <button
             type="button"
             className={`filter-folder${folderMode ? ' is-on' : ''}`}
@@ -571,25 +579,14 @@ function App() {
           </div>
           <div className="filter-bar__spacer" />
           <ColumnSettingsPopover columnConfig={columnConfig} onChange={setColumnConfig} />
-          <button
-            type="button"
-            className={`filter-settings${isPreferencesOpen ? ' is-on' : ''}`}
-            title={t('app.settingsTitle')}
-            aria-label={t('app.settingsAria')}
-            aria-pressed={isPreferencesOpen}
-            onClick={() => (isPreferencesOpen ? closePreferences() : openPreferences())}
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M19.14 12.936c.036-.304.06-.612.06-.936s-.024-.632-.07-.936l2.03-1.578a.5.5 0 0 0 .12-.642l-1.922-3.323a.5.5 0 0 0-.605-.216l-2.39.96a7.02 7.02 0 0 0-1.62-.936l-.36-2.54a.5.5 0 0 0-.496-.425h-3.844a.5.5 0 0 0-.497.425l-.36 2.54a7.02 7.02 0 0 0-1.62.936l-2.39-.96a.5.5 0 0 0-.605.216L2.74 8.844a.5.5 0 0 0 .12.642l2.03 1.578a7.994 7.994 0 0 0 0 1.872l-2.03 1.578a.5.5 0 0 0-.12.642l1.922 3.323a.5.5 0 0 0 .605.216l2.39-.96c.5.383 1.043.699 1.62.936l.36 2.54a.5.5 0 0 0 .497.425h3.844a.5.5 0 0 0 .496-.425l.36-2.54a7.02 7.02 0 0 0 1.62-.936l2.39.96a.5.5 0 0 0 .605-.216l1.922-3.323a.5.5 0 0 0-.12-.642l-2.03-1.578ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
-              />
-            </svg>
-          </button>
         </div>
         </div>
 
-        <div className="workspace">
+        <div
+          className={`workspace${isPreferencesOpen ? ' is-hidden' : ''}`}
+          ref={workspaceRef}
+          aria-hidden={isPreferencesOpen || undefined}
+        >
           {sidebarCollapsed ? null : (
             <Sidebar
               state={typeFilters.state}
@@ -610,7 +607,6 @@ function App() {
               onReorderCustom={typeFilters.reorderCustom}
               onMoveGroup={typeFilters.moveGroupTo}
               onMoveCustom={typeFilters.moveCustomTo}
-              onOpenPreferences={openPreferences}
               onCollapse={() => setSidebarCollapsed(true)}
             />
           )}
@@ -738,8 +734,30 @@ function App() {
             }
           }}
         />
-        </>
-        )}
+        {isPreferencesOpen ? (
+          <PreferencesOverlay
+            open={isPreferencesOpen}
+            onClose={closePreferences}
+            sortThreshold={sortThreshold}
+            defaultSortThreshold={DEFAULT_SORTABLE_RESULT_THRESHOLD}
+            onSortThresholdChange={setSortThreshold}
+            trayIconEnabled={trayIconEnabled}
+            onTrayIconEnabledChange={setTrayIconEnabled}
+            watchRoot={watchRoot ?? defaultWatchRoot}
+            defaultWatchRoot={defaultWatchRoot}
+            onWatchConfigChange={handleWatchConfigChange}
+            ignorePaths={ignorePaths}
+            defaultIgnorePaths={defaultIgnorePaths}
+            onReset={() => {
+              handleResetPreferences();
+              setColumnConfig(DEFAULT_COLUMN_CONFIG);
+            }}
+            themeResetToken={preferencesResetToken}
+            scannedFiles={scannedFiles}
+            excludeExts={typeFilters.state.advanced.excludeExts}
+            onExcludeExtsChange={(value) => typeFilters.setAdvanced({ excludeExts: value })}
+          />
+        ) : null}
       </main>
       <ContextMenu menu={filesMenu} onClose={closeFilesMenu} />
       {showFullDiskAccessOverlay && (

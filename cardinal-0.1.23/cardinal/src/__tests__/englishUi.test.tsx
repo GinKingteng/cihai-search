@@ -80,7 +80,7 @@ describe('English UI has no Chinese residue', () => {
       config: { groupOrder: [], custom: [] },
       getGroupState: () => 'none' as const,
       getSubSelection: (_subId: string) => ({ state: 'none' as const, chosen: [] as string[] }),
-      onToggleExt: vi.fn(), onToggleSub: vi.fn(), onToggleGroup: vi.fn(), onToggleCustom: vi.fn(), onSetScope: vi.fn(), onSetAdvanced: vi.fn(), onSetRemember: vi.fn(), onAddCustom: vi.fn(), onUpdateCustom: vi.fn(), onRemoveCustom: vi.fn(), onReorderGroup: vi.fn(), onReorderCustom: vi.fn(), onMoveGroup: vi.fn(), onMoveCustom: vi.fn(), onOpenPreferences: vi.fn(), onCollapse: vi.fn(),
+      onToggleExt: vi.fn(), onToggleSub: vi.fn(), onToggleGroup: vi.fn(), onToggleCustom: vi.fn(), onSetScope: vi.fn(), onSetAdvanced: vi.fn(), onSetRemember: vi.fn(), onAddCustom: vi.fn(), onUpdateCustom: vi.fn(), onRemoveCustom: vi.fn(), onReorderGroup: vi.fn(), onReorderCustom: vi.fn(), onMoveGroup: vi.fn(), onMoveCustom: vi.fn(), onCollapse: vi.fn(),
     };
     const view = render(<Sidebar {...props} />);
     assertNoCjk(view.container);

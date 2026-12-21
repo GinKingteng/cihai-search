@@ -2,7 +2,13 @@
 
 磁海拾贝的版本变更记录。每个版本的安装包都在 [Releases](https://github.com/GinKingteng/cihai-search/releases) 页。
 
-## 0.1.0-beta.11
+## 0.1.0-beta.12
+
+<sub>2026-12-21</sub>
+
+**优化**
+
+- 设置入口与设置页统一：右上角齿轮打开主区域内的独立设置页，顶部栏与状态栏保留；窗口变窄时自动改为单栏
 
 <sub>2026-12-19</sub>
 

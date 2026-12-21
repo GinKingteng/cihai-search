@@ -31,7 +31,7 @@ Windows 上的 Everything 快，是因为它维护索引。Mac 自带的聚焦�
 
 **[macOS 版本（Apple Silicon，macOS 12 及以上）]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/app/cihai?c=gh)
 
-当前版本 `0.1.0-beta.11`，7.4 MB。
+当前版本 `0.1.0-beta.12`，7.4 MB。
 
 > 这个包**没有用 Apple 开发者证书签名**，首次打开时 macOS 可能拦下来。去「系统设置 → 隐私与安全性」，在磁海拾贝那一行点「仍要打开」。只需要点一次。
 

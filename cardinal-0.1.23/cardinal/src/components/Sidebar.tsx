@@ -34,7 +34,6 @@ type SidebarProps = {
   onReorderCustom: (fromId: string, toId: string) => void;
   onMoveGroup: (id: string, index: number) => void;
   onMoveCustom: (id: string, index: number) => void;
-  onOpenPreferences: () => void;
   onCollapse: () => void;
 };
 
@@ -133,7 +132,6 @@ export function Sidebar({
   onReorderCustom,
   onMoveGroup,
   onMoveCustom,
-  onOpenPreferences,
   onCollapse,
 }: SidebarProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -576,16 +574,6 @@ export function Sidebar({
                 <li>{t('sidebar.helpVolumes')}</li>
               </ul>
               <div className="sb-help-pop__actions">
-                <button
-                  type="button"
-                  className="sb-primary"
-                  onClick={() => {
-                    setHelpOpen(false);
-                    onOpenPreferences();
-                  }}
-                >
-                  {t('sidebar.openPreferences')}
-                </button>
                 <button type="button" className="sb-link" onClick={() => setHelpOpen(false)}>
                   {t('sidebar.gotIt')}
                 </button>

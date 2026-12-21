@@ -438,9 +438,34 @@ export function PreferencesOverlay({
   }
 
   return (
-    <div className="preferences-page" role="region" aria-label={t('preferences.title')}>
+    <div className="preferences-page" role="region" aria-label={t('preferences.pageTitle')}>
       <header className="preferences-page__bar">
-        <h1 className="preferences-page__title">{t('preferences.heading')}</h1>
+        <div className="preferences-page__bar-lead">
+          <button type="button" className="preferences-back" onClick={onClose}>
+            <svg
+              className="preferences-back__icon"
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M9.75 3.25 5 8l4.75 4.75"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{t('preferences.back')}</span>
+          </button>
+          <div className="preferences-page__heading">
+            <h1 className="preferences-page__title">{t('preferences.pageTitle')}</h1>
+            <p className="preferences-page__subtitle">{t('preferences.pageDescription')}</p>
+          </div>
+        </div>
         <div className="preferences-page__bar-actions">
           {dirty ? <span className="preferences-page__dirty">{t('preferences.unsaved')}</span> : null}
           <button className="preferences-reset" type="button" onClick={handleReset}>
@@ -453,9 +478,6 @@ export function PreferencesOverlay({
             disabled={Boolean(watchRootErrorMessage || ignorePathsErrorMessage)}
           >
             {t('preferences.save')}
-          </button>
-          <button type="button" className="preferences-close" onClick={onClose}>
-            {t('preferences.close')}
           </button>
         </div>
       </header>

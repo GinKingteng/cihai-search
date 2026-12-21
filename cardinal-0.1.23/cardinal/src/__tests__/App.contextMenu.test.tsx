@@ -76,7 +76,14 @@ vi.mock('../components/PermissionOverlay', () => ({
 }));
 
 vi.mock('../components/PreferencesOverlay', () => ({
-  default: () => null,
+  default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div data-testid="preferences-page">
+        <button type="button" onClick={onClose}>
+          close-preferences
+        </button>
+      </div>
+    ) : null,
 }));
 
 vi.mock('../components/StatusBar', () => ({
@@ -220,21 +227,32 @@ vi.mock('../hooks/useFullDiskAccessPermission', () => ({
   }),
 }));
 
-vi.mock('../hooks/useAppPreferences', () => ({
-  useAppPreferences: () => ({
-    isPreferencesOpen: false,
-    closePreferences: vi.fn(),
-    trayIconEnabled: false,
-    setTrayIconEnabled: vi.fn(),
-    watchRoot: '/',
-    defaultWatchRoot: '/',
-    ignorePaths: ['/Volumes'],
-    defaultIgnorePaths: ['/Volumes'],
-    preferencesResetToken: 0,
-    handleWatchConfigChange: vi.fn(),
-    handleResetPreferences: vi.fn(),
-  }),
-}));
+vi.mock('../hooks/useAppPreferences', async () => {
+  const React = await import('react');
+  return {
+    useAppPreferences: () => {
+      const [isPreferencesOpen, setIsPreferencesOpen] = React.useState(false);
+      React.useEffect(() => {
+        const onOpen = () => setIsPreferencesOpen(true);
+        window.addEventListener('cardinal:open-preferences', onOpen);
+        return () => window.removeEventListener('cardinal:open-preferences', onOpen);
+      }, []);
+      return {
+        isPreferencesOpen,
+        closePreferences: () => setIsPreferencesOpen(false),
+        trayIconEnabled: false,
+        setTrayIconEnabled: vi.fn(),
+        watchRoot: '/',
+        defaultWatchRoot: '/',
+        ignorePaths: ['/Volumes'],
+        defaultIgnorePaths: ['/Volumes'],
+        preferencesResetToken: 0,
+        handleWatchConfigChange: vi.fn(),
+        handleResetPreferences: vi.fn(),
+      };
+    },
+  };
+});
 
 vi.mock('../hooks/useAppWindowListeners', () => ({
   useAppWindowListeners: () => ({ isWindowFocused: true }),
@@ -318,5 +336,55 @@ describe('App context menu regression', () => {
     expect(mocks.selectSingleRow).not.toHaveBeenCalled();
     expect(mocks.showFilesContextMenu).toHaveBeenCalledTimes(1);
     expect(mocks.showFilesContextMenu.mock.calls[0][1]).toEqual(['/clicked']);
+  });
+});
+
+describe('设置入口与设置页面', () => {
+  it('只有一个设置入口：顶栏右上角齿轮（36×36 可点区）', () => {
+    render(<App />);
+
+    const entries = screen.getAllByRole('button', { name: 'app.settingsAria' });
+    expect(entries).toHaveLength(1);
+    const gear = entries[0];
+    expect(gear).toHaveClass('app-settings-button');
+    expect(gear).toHaveAttribute('title', 'app.settingsAria');
+    expect(gear).toHaveAttribute('aria-pressed', 'false');
+    // 入口在顶栏卡片内（不在筛选栏，也不在侧栏/状态栏）
+    expect(gear.closest('.toolbar-card')).not.toBeNull();
+    expect(gear.closest('.filter-bar')).toBeNull();
+    expect(gear.closest('.status-bar')).toBeNull();
+    expect(document.querySelector('.filter-settings')).toBeNull();
+  });
+
+  it('打开设置不卸载工作区：再次点齿轮不关闭，关闭后搜索输入不丢', () => {
+    render(<App />);
+
+    const gear = screen.getByRole('button', { name: 'app.settingsAria' });
+    const input = screen.getByTestId('search-input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '合同' } });
+
+    fireEvent.click(gear);
+    expect(screen.getByTestId('preferences-page')).toBeInTheDocument();
+    expect(gear).toHaveAttribute('aria-pressed', 'true');
+    // 工作区留在 DOM 里（只是被隐藏/设为 inert），所以输入值还在
+    expect(screen.getByTestId('search-input')).toBe(input);
+    expect(input.value).toBe('合同');
+    expect(document.querySelector('.toolbar-card')).toContainElement(gear);
+    expect(document.querySelector('.workspace')).toHaveAttribute('inert');
+    expect(document.querySelector('.toolbar-card__search')).toHaveAttribute('inert');
+    // 齿轮本身不能 inert，否则设置打开后再也点不动
+    expect(gear).not.toHaveAttribute('inert');
+
+    // 再点一次齿轮：设置保持打开（而不是被切换关闭）
+    fireEvent.click(gear);
+    expect(screen.getByTestId('preferences-page')).toBeInTheDocument();
+
+    // 返回：设置页面消失，工作区恢复，输入值仍是刚才的内容
+    fireEvent.click(screen.getByRole('button', { name: 'close-preferences' }));
+    expect(screen.queryByTestId('preferences-page')).not.toBeInTheDocument();
+    expect(gear).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('search-input')).toBe(input);
+    expect(input.value).toBe('合同');
+    expect(document.querySelector('.workspace')).not.toHaveAttribute('inert');
   });
 });

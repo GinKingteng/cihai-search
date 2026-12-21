@@ -31,7 +31,7 @@ Everything for Windows is fast because it keeps an index. Spotlight is not a fil
 
 **[macOS build (Apple Silicon, macOS 12+)]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/en/app/cihai?c=gh)
 
-Version `0.1.0-beta.11`, 7.4 MB.
+Version `0.1.0-beta.12`, 7.4 MB.
 
 > This build is **not signed with an Apple Developer certificate**. On first launch, macOS may refuse to open it. Open System Settings → Privacy & Security, then click **Open Anyway** next to the Cihai warning. You only need to do this once.
 

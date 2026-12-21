@@ -3350,14 +3350,16 @@ button:active:not(:disabled) {
   outline-offset: 1px;
 }
 
-/* === 设置：整页（自己的左导航 + 内容），不再是盖住列表的面板 === */
+/* === 设置：主区域内的独立页面（顶栏、状态栏保留；自己的左导航 + 内容） === */
 .preferences-page {
-  grid-row: 1 / -1;
+  grid-row: 2;
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  padding: 18px 22px 22px;
+  overflow: hidden;
+  padding: 16px 24px 14px;
   background: var(--color-bg);
   text-align: left;
 }
@@ -3392,6 +3394,9 @@ button:active:not(:disabled) {
   display: flex;
   gap: 14px;
   flex: 1;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
   min-height: 0;
 }
 
@@ -4656,30 +4661,87 @@ button:active:not(:disabled) {
   box-shadow: 0 1px 2px rgba(20, 40, 90, 0.18);
 }
 
-/* === 设置页收尾：动作固定在右上、输入框按内容给宽度、列表不再折叠 === */
+/* === 设置页头部：← 返回 + 标题 + 说明，右侧统一放恢复默认 / 保存 === */
 .preferences-page__bar {
-  position: sticky;
-  top: 0;
-  z-index: 6;
+  position: static;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex: none;
+  gap: 16px;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 4px 14px;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.preferences-page__bar-lead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 24px;
-  background: var(--color-elevated-bg);
-  border-bottom: 1px solid var(--color-border);
+  gap: 14px;
+  min-width: 0;
+}
+
+.preferences-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.preferences-back:hover:not(:disabled) {
+  background: var(--search-toggle-hover-bg);
+  border-color: var(--color-border);
+}
+
+.preferences-back:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.preferences-back__icon {
+  display: block;
+  flex: none;
+}
+
+.preferences-page__heading {
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.preferences-page__subtitle {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
 .preferences-page__bar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: none;
+  padding-top: 0;
 }
 
 .preferences-save,
 .preferences-reset,
 .preferences-close {
-  height: 30px;
+  height: 32px;
   padding: 0 14px;
   border-radius: 8px;
   font-size: 12.5px;
@@ -5263,4 +5325,182 @@ button:active:not(:disabled) {
 .column-settings-reset:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+/* ==========================================================================
+   设置入口与设置页 v4
+   —— 入口只在顶栏右上角齿轮；设置页是主区域内的独立页面（不盖顶栏/状态栏）。
+   —— 顶栏与工作区在设置打开时保留在 DOM 里，返回/Esc 不丢状态。
+   ========================================================================== */
+
+/* 网格定位：工具栏 | 主区域（工作区 / 设置页二选一显示） | 状态栏 */
+.container > .toolbar-card {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.container > .workspace {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.container > .preferences-page {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.container > .status-bar {
+  grid-row: 3;
+  grid-column: 1 / -1;
+}
+
+/* 设置打开时：工作区仍在原处（保留滚动/筛选/选中状态），但不可见、不可交互 */
+.workspace.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 顶栏：搜索条 + 右上角齿轮同一行 */
+.toolbar-card {
+  position: relative;
+}
+
+.toolbar-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+}
+
+.toolbar-card__search {
+  flex: 1;
+  min-width: 0;
+}
+
+.toolbar-card__search .search-container {
+  flex: none;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.toolbar-card__search .search-bar {
+  width: 100%;
+}
+
+.app-settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-settings-button:hover:not(:disabled) {
+  background: var(--search-toggle-hover-bg);
+  color: var(--color-text);
+  border-color: transparent;
+}
+
+.app-settings-button.is-on {
+  background: rgba(var(--color-accent-rgb), 0.14);
+  color: var(--color-accent);
+}
+
+.app-settings-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* 深色/未指定主题下，设置页底色跟随应用容器 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .preferences-page {
+    background: #141619;
+  }
+}
+
+[data-theme='dark'] .preferences-page {
+  background: #141619;
+}
+
+/* 规范：两栏仅在窗口 ≥1100px 时启用；窄窗口单栏堆叠（整页头/body 一起滚动） */
+@media (max-width: 1099px) {
+  .preferences-page {
+    overflow-y: auto;
+    padding: 14px 16px 12px;
+  }
+
+  .preferences-page__bar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .preferences-page__body {
+    flex-direction: column;
+    flex: none;
+    overflow: visible;
+  }
+
+  .preferences-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .preferences-page__content {
+    flex: none;
+    overflow: visible;
+  }
+
+  .preferences-page__content .preferences-section {
+    flex: none;
+    min-height: auto;
+    padding-right: 0;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+}
+
+/* 顶栏卡片深色适配：原先硬编码白底/浅灰搜索框，深色下文字与齿轮几乎不可见 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .toolbar-card {
+    background: var(--color-elevated-bg);
+    box-shadow: none;
+  }
+
+  :root:not([data-theme]) .toolbar-card .search-bar {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  :root:not([data-theme]) .toolbar-card .search-bar:focus-within {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+:root[data-theme='dark'] .toolbar-card {
+  background: var(--color-elevated-bg);
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .toolbar-card .search-bar {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+:root[data-theme='dark'] .toolbar-card .search-bar:focus-within {
+  background: rgba(255, 255, 255, 0.08);
 }

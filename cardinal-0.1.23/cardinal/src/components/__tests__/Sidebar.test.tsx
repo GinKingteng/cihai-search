@@ -70,9 +70,8 @@ function renderSidebar(options: { state?: Partial<FilterState>; config?: Partial
     onRemoveCustom: vi.fn(),
     onReorderGroup: vi.fn(),
     onReorderCustom: vi.fn(),
-  onMoveGroup: vi.fn(),
+    onMoveGroup: vi.fn(),
   onMoveCustom: vi.fn(),
-    onOpenPreferences: vi.fn(),
     onCollapse: vi.fn(),
   };
   render(<Sidebar {...props} />);
@@ -147,8 +146,8 @@ describe('Sidebar：类型树', () => {
     expect(props.onSetRemember).toHaveBeenCalledWith(true);
   });
 
-  it('问号先讲自己的内容，再提供去设置的入口', () => {
-    const props = renderSidebar();
+  it('问号只讲索引范围说明，不再提供其他设置入口', () => {
+    renderSidebar();
     const help = screen.getByRole('button', { name: '索引范围说明' });
 
     fireEvent.click(help);
@@ -156,10 +155,10 @@ describe('Sidebar：类型树', () => {
     const dialog = screen.getByRole('dialog', { name: '索引范围' });
     expect(dialog.textContent).toContain('/Volumes');
     expect(dialog.textContent).toContain('/private/var');
-    expect(props.onOpenPreferences).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: '去设置里修改' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '去设置里修改' }));
-    expect(props.onOpenPreferences).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: '知道了' }));
+    expect(screen.queryByRole('dialog', { name: '索引范围' })).not.toBeInTheDocument();
   });
 
   it('整行都能拖：大类带排序标记，图标只是提示', () => {

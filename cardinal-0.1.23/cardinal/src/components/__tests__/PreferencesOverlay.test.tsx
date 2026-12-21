@@ -183,10 +183,10 @@ describe('PreferencesOverlay', () => {
     expect(items).not.toContain('tmp');
   });
 
-  it('「退出设置」关闭设置', () => {
+  it('「返回」关闭设置', () => {
     const onClose = vi.fn();
     render(<PreferencesOverlay {...baseProps} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+    fireEvent.click(screen.getByRole('button', { name: '返回' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
