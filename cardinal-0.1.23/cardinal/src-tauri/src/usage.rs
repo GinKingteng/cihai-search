@@ -354,6 +354,37 @@ impl UsageTransport for ReqwestTransport {
 // 随机 id / 校验工具
 // ---------------------------------------------------------------------------
 
+/// 跨应用共享匿名设备 ID（随机 32 位 hex；只做同机多应用归并，不采集硬件信息）。
+fn shared_device_id() -> String {
+    let base = if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/Application Support/QingTengFang"))
+    } else if cfg!(target_os = "windows") {
+        std::env::var_os("APPDATA").map(|h| std::path::PathBuf::from(h).join("QingTengFang"))
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+            .map(|h| h.join("QingTengFang"))
+    };
+    let Some(dir) = base else { return String::new() };
+    let file = dir.join("device-id");
+    if let Ok(raw) = fs::read_to_string(&file) {
+        let t = raw.trim().to_lowercase();
+        if t.len() == 32 && is_lower_hex(&t) { return t; }
+    }
+    let _ = fs::create_dir_all(&dir);
+    let id = random_hex(16);
+    let tmp = dir.join(format!("device-id.{}.tmp", std::process::id()));
+    if fs::write(&tmp, &id).is_ok() {
+        let _ = fs::rename(&tmp, &file);
+    }
+    if let Ok(raw) = fs::read_to_string(&file) {
+        let t = raw.trim().to_lowercase();
+        if t.len() == 32 && is_lower_hex(&t) { return t; }
+    }
+    id
+}
+
 fn random_hex(byte_count: usize) -> String {
     let mut buf = vec![0u8; byte_count];
     if getrandom::getrandom(&mut buf).is_err() {
@@ -495,6 +526,7 @@ struct UsagePayload<'a> {
     locale: &'a str,
     channel: &'static str,
     tz_offset: i32,
+    device_id: String,
     events: &'a [UsageEvent],
 }
 
@@ -857,6 +889,7 @@ impl UsageEngine {
             locale: &self.meta.locale,
             channel: CHANNEL,
             tz_offset: self.meta.tz_offset,
+            device_id: shared_device_id(),
             events,
         };
         serde_json::to_string(&payload).unwrap_or_default()
