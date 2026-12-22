@@ -261,7 +261,9 @@ describe('PreferencesOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: '关于' }));
     fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
     await waitFor(() => expect(screen.getByText(/有新版本 0\.2\.0/)).toBeInTheDocument());
-    expect(invokeMock).toHaveBeenCalledTimes(1);
+    // 组件挂载时还会读取一次 Rust 侧的统计开关（usage_get_enabled），检查更新本身只应调用一次。
+    const nonUsageCalls = invokeMock.mock.calls.filter(([cmd]) => !String(cmd).startsWith('usage_'));
+    expect(nonUsageCalls).toEqual([['check_update']]);
     expect(invokeMock).toHaveBeenCalledWith('check_update');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.getByText('修复若干问题')).toBeInTheDocument();
@@ -274,14 +276,22 @@ describe('PreferencesOverlay', () => {
   it('检查更新已是最新时显示当前版本，网络失败显示可读提示', async () => {
     const invokeMock = vi.mocked(invoke);
     invokeMock.mockReset();
-    invokeMock.mockResolvedValueOnce(null);
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'usage_get_enabled') return true;
+      if (command === 'check_update') return null;
+      return undefined;
+    });
     const { unmount } = render(<PreferencesOverlay {...baseProps} />);
     fireEvent.click(screen.getByRole('button', { name: '关于' }));
     fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
     await waitFor(() => expect(screen.getByText(`已是最新版本（${APP_VERSION}）`)).toBeInTheDocument());
     unmount();
 
-    invokeMock.mockRejectedValueOnce(new Error('request timeout while reaching server'));
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'usage_get_enabled') return true;
+      if (command === 'check_update') throw new Error('request timeout while reaching server');
+      return undefined;
+    });
     render(<PreferencesOverlay {...baseProps} />);
     fireEvent.click(screen.getByRole('button', { name: '关于' }));
     fireEvent.click(screen.getByRole('button', { name: '检查更新' }));

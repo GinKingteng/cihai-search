@@ -302,8 +302,8 @@
     },
     "usage": {
       "label": "Anonymous usage statistics",
-      "hint": "The app sends anonymous usage statistics (version, platform, feature usage) to understand how versions and features are used and improve the product.",
-      "privacy": "The app sends anonymous usage statistics (version, platform, feature usage) to understand how versions and features are used and improve the product."
+      "hint": "When enabled, the app anonymously records launches, active periods, uptime at exit and a small set of action types (such as search or reveal in folder) to understand how versions and features are used and improve the product. Events are stored locally while offline and deleted after successful delivery, so they are not lost.",
+      "privacy": "Search terms, file names, paths, clipboard contents and any file content are never collected or uploaded, and no account information is included; only a random anonymous installation identifier is sent. Turning this off immediately stops collection and clears unsent events; turning it back on generates a new anonymous identifier. Closing or minimizing the window only ends an active period and is not treated as an exit."
     },
     "choiceAria": "{{name}}: {{option}}",
     "colon": ": "

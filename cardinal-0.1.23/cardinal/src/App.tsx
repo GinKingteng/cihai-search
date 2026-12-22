@@ -19,6 +19,7 @@ import StatusBar from './components/StatusBar';
 import ToastHost from './components/Toast';
 import { notify } from './lib/toast';
 import { openPreferences } from './utils/openPreferences';
+import { reportUsageAction } from './lib/usage';
 import { Sidebar } from './components/Sidebar';
 import { ColumnSettingsPopover } from './components/ColumnSettingsPopover';
 
@@ -658,7 +659,10 @@ function App() {
               <FolderTree
                 rootName={volumeName}
                 scopedPath={typeFilters.state.advanced.inPath}
-                onSelect={(path) => typeFilters.setAdvanced({ inPath: path === '/' ? '' : path })}
+                onSelect={(path) => {
+                  reportUsageAction('folder_open', { source: 'tree' });
+                  typeFilters.setAdvanced({ inPath: path === '/' ? '' : path });
+                }}
                 onCollapse={() => setFolderPaneCollapsed(true)}
                 favorites={favorites}
                 onRemoveFavorite={removeFavorite}
@@ -724,7 +728,10 @@ function App() {
           resultCount={resultCount}
           selectedCount={selectedPaths.length}
           searching={showLoadingUI}
-          onPreview={() => void toggleQuickLook()}
+          onPreview={() => {
+            reportUsageAction('quicklook', { source: 'button' });
+            void toggleQuickLook();
+          }}
           onCopyPaths={() => {
             if (selectedPaths.length > 0) {
               void navigator.clipboard

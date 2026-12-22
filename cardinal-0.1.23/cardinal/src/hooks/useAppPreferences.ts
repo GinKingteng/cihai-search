@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { i18n as I18nInstance } from 'i18next';
 import { OPEN_PREFERENCES_EVENT } from '../constants/appEvents';
 import { getBrowserLanguage } from '../i18n/config';
+import { reportUsageAction } from '../lib/usage';
 import { applyThemePreference, persistThemePreference } from '../theme';
 import { setTrayEnabled } from '../tray';
 import { getStoredTrayIconEnabled, persistTrayIconEnabled } from '../trayIconPreference';
@@ -65,7 +66,10 @@ export function useAppPreferences({
       return;
     }
 
-    const handleOpenPreferences = () => setIsPreferencesOpen(true);
+    const handleOpenPreferences = () => {
+      reportUsageAction('open_settings');
+      setIsPreferencesOpen(true);
+    };
     window.addEventListener(OPEN_PREFERENCES_EVENT, handleOpenPreferences);
     return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, handleOpenPreferences);
   }, []);

@@ -1,168 +1,192 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APP_VERSION } from '../../constants/appInfo';
+import { invoke } from '@tauri-apps/api/core';
+import i18n from '../../i18n/config';
 import {
   __resetUsageStateForTests,
-  __test__,
-  flushUsageQueue,
-  getInstallId,
   getUsageEnabled,
   initializeUsageTracking,
-  readUsageQueue,
-  recordUsageExit,
+  reportUsageAction,
+  setUsageEnabled,
+  syncUsageLocale,
+  type UsageAction,
 } from '../usage';
 
-vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({ onCloseRequested: vi.fn().mockResolvedValue(() => {}) }),
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
 }));
 
-const fetchMock = vi.fn();
+const mockedInvoke = vi.mocked(invoke);
 
-function makeEvent(overrides: Record<string, unknown> = {}) {
-  return {
-    eid: 'eid-0001',
-    type: 'open',
-    t: Math.floor(Date.now() / 1000),
-    version: APP_VERSION,
-    session: 'abcdef123456',
-    ...overrides,
-  };
+function setVisibility(state: DocumentVisibilityState): void {
+  Object.defineProperty(document, 'visibilityState', {
+    value: state,
+    configurable: true,
+  });
 }
 
-describe('匿名使用统计', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    __resetUsageStateForTests();
-    fetchMock.mockReset();
-    vi.stubGlobal('fetch', fetchMock);
-  });
+function calledCommands(): string[] {
+  return mockedInvoke.mock.calls.map((call) => String(call[0]));
+}
 
-  afterEach(() => {
-    vi.useRealTimers();
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockedInvoke.mockResolvedValue(undefined as never);
+  __resetUsageStateForTests();
+  setVisibility('visible');
+});
+
+afterEach(() => {
+  __resetUsageStateForTests();
+});
+
+describe('usage bridge — renderer 只是薄桥接', () => {
+  it('启动只同步语言/时区和页面可见性，不记 open/exit，也不碰 localStorage 或 fetch', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    initializeUsageTracking();
+
+    expect(calledCommands()).toEqual(
+      expect.arrayContaining(['usage_configure', 'usage_report_visibility', 'usage_get_enabled']),
+    );
+    expect(calledCommands()).not.toContain('open');
+    expect(calledCommands()).not.toContain('exit');
+    expect(calledCommands().every((cmd) => cmd.startsWith('usage_'))).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    const visibilityCall = mockedInvoke.mock.calls.find(
+      (call) => call[0] === 'usage_report_visibility',
+    );
+    expect(visibilityCall?.[1]).toEqual({ hidden: false });
     vi.unstubAllGlobals();
-    delete (window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__;
-    window.localStorage.clear();
-    __resetUsageStateForTests();
+    setItemSpy.mockRestore();
   });
 
-  it('复用旧的 16 位 installId，没有时生成 32 位并持久化', () => {
-    window.localStorage.setItem(__test__.INSTALL_ID_KEY, '0123456789abcdef');
-    expect(getInstallId()).toBe('0123456789abcdef');
+  it('多次调用 initializeUsageTracking 只注册一次监听（StrictMode 幂等）', async () => {
+    initializeUsageTracking();
+    initializeUsageTracking();
+    await Promise.resolve();
 
-    window.localStorage.removeItem(__test__.INSTALL_ID_KEY);
-    const created = getInstallId();
-    expect(created).toMatch(/^[0-9a-f]{32}$/);
-    expect(getInstallId()).toBe(created);
+    const configureCalls = calledCommands().filter((cmd) => cmd === 'usage_configure');
+    expect(configureCalls).toHaveLength(1);
   });
 
-  it('启动延迟 2–5 秒记 open 入队并异步补报，字段完整', async () => {
-    vi.useFakeTimers();
-    fetchMock.mockResolvedValue({ ok: true, status: 200 });
-    window.localStorage.setItem(__test__.ENDPOINT_KEY, 'https://test.example/usage.php');
-
-    initializeUsageTracking();
-    // StrictMode 重复调用不应重复记 open
-    initializeUsageTracking();
-
-    await vi.advanceTimersByTimeAsync(1999);
-    expect(readUsageQueue()).toHaveLength(0);
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(3001);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://test.example/usage.php');
-    expect(init.method).toBe('POST');
-    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
-    expect(body).toMatchObject({
-      schema: 1,
-      app: 'cihai',
-      channel: 'cihai',
-      version: APP_VERSION,
-      locale: 'zh-CN',
+  it('上报白名单动作时原样透传短 props，不带路径/文件名/搜索词', () => {
+    reportUsageAction('search', { has_query: true });
+    expect(mockedInvoke).toHaveBeenLastCalledWith('usage_report_action', {
+      action: 'search',
+      props: { has_query: true },
     });
-    expect(String(body.install_id)).toMatch(/^[0-9a-f]{32}$/);
-    expect(['macos', 'windows', 'linux', 'unknown']).toContain(body.platform);
-    expect(typeof body.arch).toBe('string');
-    expect(typeof body.os_version).toBe('string');
-    expect(typeof body.tz_offset).toBe('number');
-    const events = body.events as Array<Record<string, unknown>>;
-    expect(events).toHaveLength(1);
-    expect(events[0].type).toBe('open');
-    expect(String(events[0].session)).toMatch(/^[0-9a-f]{12}$/);
-    expect(readUsageQueue()).toHaveLength(0);
+
+    reportUsageAction('reveal', { source: 'context_menu' });
+    expect(mockedInvoke).toHaveBeenLastCalledWith('usage_report_action', {
+      action: 'reveal',
+      props: { source: 'context_menu' },
+    });
+
+    reportUsageAction('folder_open');
+    expect(mockedInvoke).toHaveBeenLastCalledWith('usage_report_action', { action: 'folder_open' });
   });
 
-  it('退出只把 exit（同 session、duration_s）入队，不立即联网；失败保留队列', async () => {
-    vi.useFakeTimers();
-    fetchMock.mockRejectedValue(new Error('offline'));
-
-    initializeUsageTracking();
-    await vi.advanceTimersByTimeAsync(5000);
-    // open 已记录，上报失败保留在队列
-    expect(readUsageQueue()).toHaveLength(1);
-
-    await vi.advanceTimersByTimeAsync(60000);
-    recordUsageExit();
-    // 重复记录（beforeunload + close 钩子）只写一条 exit
-    recordUsageExit();
-    const queue = readUsageQueue();
-    expect(queue).toHaveLength(2);
-    const open = queue.find((event) => event.type === 'open')!;
-    const exit = queue.find((event) => event.type === 'exit')!;
-    expect(exit.session).toBe(open.session);
-    expect(typeof exit.duration_s).toBe('number');
-    expect(exit.duration_s!).toBeGreaterThanOrEqual(60);
-    expect(exit.duration_s!).toBeLessThanOrEqual(86400);
+  it('非白名单动作（含旧 v1 事件名）直接丢弃，不触发 IPC', () => {
+    for (const action of ['open', 'exit', 'search_with_query', 'copy_file', '']) {
+      reportUsageAction(action as unknown as UsageAction, { path: '/Users/me/secret.txt' });
+    }
+    expect(mockedInvoke).not.toHaveBeenCalled();
   });
 
-  it('测试用强制关闭生效，统计默认开启', async () => {
-    vi.useFakeTimers();
-    expect(getUsageEnabled()).toBe(true);
-    (window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__ = true;
-    expect(getUsageEnabled()).toBe(false);
-    (window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__ = false;
-    expect(getUsageEnabled()).toBe(true);
+  it('关闭开关：调用 usage_set_enabled(false)，之后不再发动作与可见性 IPC', async () => {
+    mockedInvoke.mockImplementation((async (command: string, args?: Record<string, unknown>) => {
+      if (command === 'usage_set_enabled') {
+        return args?.enabled;
+      }
+      return undefined;
+    }) as typeof invoke);
+
+    await expect(setUsageEnabled(false)).resolves.toBe(false);
+    expect(mockedInvoke).toHaveBeenCalledWith('usage_set_enabled', { enabled: false });
+
+    mockedInvoke.mockClear();
+    reportUsageAction('search', { has_query: true });
+    reportUsageAction('reveal', { source: 'hotkey' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(mockedInvoke).not.toHaveBeenCalled();
+
+    await expect(setUsageEnabled(true)).resolves.toBe(true);
+    expect(mockedInvoke).toHaveBeenCalledWith('usage_set_enabled', { enabled: true });
+    mockedInvoke.mockClear();
+    reportUsageAction('search', { has_query: true });
+    expect(mockedInvoke).toHaveBeenCalledWith('usage_report_action', {
+      action: 'search',
+      props: { has_query: true },
+    });
   });
 
-  it('4xx（429 除外）丢弃该批，429/5xx 保留队列；损坏队列清空重建', async () => {
-    window.localStorage.setItem(__test__.QUEUE_KEY, JSON.stringify([makeEvent()]));
-    fetchMock.mockResolvedValue({ ok: false, status: 400 });
-    await flushUsageQueue();
-    expect(readUsageQueue()).toHaveLength(0);
+  it('getUsageEnabled 采用 Rust 返回的权威值；失败时回退为开启', async () => {
+    mockedInvoke.mockResolvedValueOnce(false as never);
+    await expect(getUsageEnabled()).resolves.toBe(false);
+    mockedInvoke.mockClear();
+    reportUsageAction('search', { has_query: true });
+    expect(mockedInvoke).not.toHaveBeenCalled();
 
-    window.localStorage.setItem(__test__.QUEUE_KEY, JSON.stringify([makeEvent()]));
-    fetchMock.mockResolvedValue({ ok: false, status: 429 });
-    await flushUsageQueue();
-    expect(readUsageQueue()).toHaveLength(1);
+    mockedInvoke.mockRejectedValueOnce(new Error('ipc unavailable'));
+    await expect(getUsageEnabled()).resolves.toBe(false);
 
-    fetchMock.mockResolvedValue({ ok: false, status: 500 });
-    await flushUsageQueue();
-    expect(readUsageQueue()).toHaveLength(1);
     __resetUsageStateForTests();
-
-    window.localStorage.setItem(__test__.QUEUE_KEY, '{bad json');
-    expect(readUsageQueue()).toEqual([]);
-    expect(window.localStorage.getItem(__test__.QUEUE_KEY)).toBeNull();
+    mockedInvoke.mockRejectedValueOnce(new Error('ipc unavailable'));
+    await expect(getUsageEnabled()).resolves.toBe(true);
   });
 
-  it('队列 TTL 30 天、超过上限截断', () => {
-    const now = Math.floor(Date.now() / 1000);
-    const stale = makeEvent({ eid: 'stale', t: now - 31 * 24 * 60 * 60 });
-    const fresh = makeEvent({ eid: 'fresh', t: now });
-    window.localStorage.setItem(__test__.QUEUE_KEY, JSON.stringify([stale, fresh]));
-    expect(readUsageQueue().map((event) => event.eid)).toEqual(['fresh']);
+  it('隐藏 / 页面卸载只通知 Rust 结束活跃区间，绝不发 exit；恢复可见时重新开始活跃', async () => {
+    initializeUsageTracking();
+    await Promise.resolve();
+    mockedInvoke.mockClear();
 
-    const many = Array.from({ length: 250 }, (_, index) => makeEvent({ eid: `e-${index}`, t: now }));
-    window.localStorage.setItem(__test__.QUEUE_KEY, JSON.stringify(many));
-    expect(readUsageQueue()).toHaveLength(__test__.QUEUE_MAX);
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    setVisibility('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+
+    const visibilityCalls = mockedInvoke.mock.calls
+      .filter((call) => call[0] === 'usage_report_visibility')
+      .map((call) => call[1]);
+    expect(visibilityCalls).toEqual([
+      { hidden: true },
+      { hidden: true },
+      { hidden: false },
+      { hidden: false },
+    ]);
+    expect(calledCommands().every((cmd) => cmd === 'usage_report_visibility')).toBe(true);
+    expect(calledCommands()).not.toContain('exit');
+    expect(calledCommands()).not.toContain('open');
   });
 
-  it('默认端点与字段解析', () => {
-    expect(__test__.DEFAULT_ENDPOINT).toBe('https://www.jianqingteng.com/qingtengfang/api/usage.php');
-    const payload = __test__.buildPayload([makeEvent() as never]);
-    expect(payload.app).toBe('cihai');
-    expect(payload.schema).toBe(1);
-    expect(payload.channel).toBe('cihai');
+  it('syncUsageLocale 传递当前界面语言与本地时区偏移（分钟，东八区为正）', () => {
+    const offsetSpy = vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480);
+    syncUsageLocale();
+    expect(mockedInvoke).toHaveBeenCalledWith('usage_configure', {
+      locale: i18n.language || 'unknown',
+      tzOffset: 480,
+    });
+    offsetSpy.mockRestore();
+  });
+
+  it('Tauri IPC 不可用（同步抛错 / 拒绝）时不崩溃', async () => {
+    mockedInvoke.mockImplementation((() => {
+      throw new Error('__TAURI_INTERNALS__ is undefined');
+    }) as typeof invoke);
+    expect(() => reportUsageAction('search', { has_query: true })).not.toThrow();
+    await expect(setUsageEnabled(false)).resolves.toBe(false);
+    // 切换失败后本地缓存与入参一致；重新初始化（新进程）读取失败时回退为开启。
+    __resetUsageStateForTests();
+    mockedInvoke.mockImplementation((() => {
+      throw new Error('__TAURI_INTERNALS__ is undefined');
+    }) as typeof invoke);
+    await expect(getUsageEnabled()).resolves.toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import {
 import { openResultPath } from '../utils/openResultPath';
 import { useStableEvent } from './useStableEvent';
 import { notify } from '../lib/toast';
+import { reportUsageAction } from '../lib/usage';
 import i18n from '../i18n/config';
 
 type MoveSelectionOptions = {
@@ -64,6 +65,7 @@ export function useAppHotkeys({
 
     if (key === 'r' && selectedPaths.length > 0) {
       event.preventDefault();
+      reportUsageAction('reveal', { source: 'hotkey' });
       selectedPaths.forEach((path) => {
         void invoke('open_in_finder', { path });
       });
@@ -81,6 +83,7 @@ export function useAppHotkeys({
       event.preventDefault();
       if (event.shiftKey) {
         // ⇧⌘C：复制路径（和右键菜单上写的一致）
+        reportUsageAction('copy_path', { count: selectedPaths.length });
         void navigator.clipboard
           ?.writeText(selectedPaths.join('\n'))
           .then(() => notify(i18n.t('toast.copied')))
@@ -115,6 +118,7 @@ export function useAppHotkeys({
         return true;
       }
       event.preventDefault();
+      reportUsageAction('quicklook', { source: 'hotkey' });
       triggerQuickLook();
       return true;
     }

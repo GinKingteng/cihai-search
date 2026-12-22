@@ -6,6 +6,7 @@ import { Menu } from '@tauri-apps/api/menu';
 import type { MenuItemOptions } from '@tauri-apps/api/menu';
 import { useTranslation } from 'react-i18next';
 import { notify } from '../lib/toast';
+import { reportUsageAction } from '../lib/usage';
 import { openResultPath } from '../utils/openResultPath';
 import { splitPath } from '../utils/path';
 
@@ -64,6 +65,7 @@ export function useContextMenu(
           label: t('contextMenu.revealInFinder'),
           shortcut: '⌘R',
           action: () => {
+            reportUsageAction('reveal', { source: 'context_menu' });
             targetPaths.forEach((itemPath) => {
               void invoke('open_in_finder', { path: itemPath });
             });
@@ -86,6 +88,7 @@ export function useContextMenu(
           label: copyPathLabel,
           shortcut: '⇧⌘C',
           action: () => {
+            reportUsageAction('copy_path', { count: targetPaths.length });
             writeClipboard(targetPaths.join('\n'));
           },
         },
@@ -111,6 +114,7 @@ export function useContextMenu(
           label: t('contextMenu.quickLook'),
           shortcut: 'Space',
           action: () => {
+            reportUsageAction('quicklook', { source: 'context_menu' });
             void onQuickLookRequest();
           },
         });

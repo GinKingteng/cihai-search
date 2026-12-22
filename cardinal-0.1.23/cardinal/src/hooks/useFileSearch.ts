@@ -2,6 +2,7 @@ import { useReducer, useRef, useCallback, useEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { SEARCH_DEBOUNCE_MS } from '../constants';
+import { reportUsageAction } from '../lib/usage';
 import { buildEffectiveQuery, type QueryFilterOptions } from '../utils/queryBuilder';
 import type { AppLifecycleStatus, SearchResponsePayload } from '../types/ipc';
 import type { SlabIndex } from '../types/slab';
@@ -271,6 +272,10 @@ export function useFileSearch(activeFilters?: ActiveFilters): UseFileSearchResul
           highlightTerms,
         },
       });
+      // 只报告“发生过一次非空搜索”这个事实，绝不带搜索词、结果数以外的内容。
+      if (query.trim()) {
+        reportUsageAction('search', { has_query: true });
+      }
     } catch (error) {
       console.error('Search failed:', error);
 
@@ -332,6 +337,7 @@ export function useFileSearch(activeFilters?: ActiveFilters): UseFileSearchResul
   }, [handleSearch, searchParams.caseSensitive]);
 
   const requestRescan = useCallback(async () => {
+    reportUsageAction('rescan');
     await invoke('trigger_rescan');
   }, []);
 

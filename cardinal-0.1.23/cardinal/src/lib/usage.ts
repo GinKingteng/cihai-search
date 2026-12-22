@@ -1,523 +1,180 @@
-// 匿名使用统计（青藤坊客户端使用监测）。
+// 匿名使用统计（青藤坊客户端使用统计 v2）renderer 侧薄桥接。
 //
-// 行为约定见《青藤坊-客户端使用监测-技术方案-v1.md》：
-// - 启动后延迟 2–5 秒记一条 open 入本地队列，并异步尝试上报（队列里的历史事件一并补报）；
-// - 正常退出（beforeunload / pagehide / 窗口隐藏）只把 exit 写入队列，不联网；
-// - 失败静默、保留队列、下次启动重试；不发心跳、不设周期定时器；
-// - 匿名使用统计始终运行，用于了解版本与功能的使用情况。
+// 采集、持久队列、生命周期（launch / active_start / heartbeat / active_end / exit）、
+// 重试与上报全部在 Rust 侧（src-tauri/src/usage.rs）完成。这里只做三件事：
+// 1. 把界面语言与时区告诉 Rust（usage_configure）；
+// 2. 把页面可见性状态告诉 Rust（usage_report_visibility）；
+// 3. 上报约定白名单里的用户动作与极少量短枚举/布尔/数字 props（usage_report_action）。
 //
-// 该模块不依赖任何新插件；平台/系统/架构尽量从 UA 解析（识别不到时为 unknown）。
+// 这里不再读写 localStorage 队列，不直接 fetch 统计接口，也不在关窗 / 隐藏时发 exit：
+// 隐藏只结束活跃区间；只有 Rust 侧收到进程退出事件才会发 exit。
 
-import { APP_VERSION } from '../constants/appInfo';
+import { invoke } from '@tauri-apps/api/core';
 import i18n from '../i18n/config';
 
-export type UsageEventType = 'open' | 'exit';
+/** 允许上报的动作白名单（与 Rust 侧 ALLOWED_ACTIONS 保持一致；Rust 侧仍会二次校验）。 */
+export type UsageAction =
+  | 'search'
+  | 'reveal'
+  | 'folder_open'
+  | 'quicklook'
+  | 'copy_path'
+  | 'rescan'
+  | 'open_settings';
 
-export type UsageEvent = {
-  eid: string;
-  type: UsageEventType;
-  /** Unix 秒 */
-  t: number;
-  version: string;
-  /** 本次运行的随机会话 id（12 位 hex），open / exit 共用 */
-  session: string;
-  /** 仅 exit：本次运行时长（秒，0–86400） */
-  duration_s?: number;
-};
+/** props 只允许短枚举 / 布尔 / 数量，禁止路径、文件名、搜索词等隐私内容。 */
+export type UsageProps = Record<string, string | number | boolean>;
 
-type UsagePayload = {
-  schema: 1;
-  app: 'cihai';
-  install_id: string;
-  version: string;
-  platform: string;
-  arch: string;
-  os_version: string;
-  locale: string;
-  channel: 'cihai';
-  tz_offset: number;
-  events: UsageEvent[];
-};
+const USAGE_ACTION_ALLOWLIST: readonly UsageAction[] = [
+  'search',
+  'reveal',
+  'folder_open',
+  'quicklook',
+  'copy_path',
+  'rescan',
+  'open_settings',
+];
 
-const INSTALL_ID_KEY = 'cardinal.installId';
-const QUEUE_KEY = 'cardinal.usageQueue';
-const DISABLED_KEY = 'cardinal.usageDisabled';
-const ENDPOINT_KEY = 'cardinal.usageEndpoint';
-const DAILY_KEY = 'cardinal.usageDaily';
-
-const DEFAULT_ENDPOINT = 'https://www.jianqingteng.com/qingtengfang/api/usage.php';
-
-const QUEUE_MAX = 200;
-const QUEUE_TTL_SECONDS = 30 * 24 * 60 * 60;
-const MAX_EVENTS_PER_REQUEST = 100;
-const REQUEST_TIMEOUT_MS = 6000;
-const RETRY_DELAY_MS = 30000;
-const DAILY_REQUEST_LIMIT = 20;
-const OPEN_DELAY_MIN_MS = 2000;
-const OPEN_DELAY_MAX_MS = 5000;
-
-// 模块级状态：保证同一次运行最多记一条 open、一条 exit（React StrictMode 下也不会重复）。
-let sessionId: string | null = null;
-let sessionStartedAt = 0;
-let openRecorded = false;
-let exitRecorded = false;
-let openTimer: number | null = null;
-let retryTimer: number | null = null;
-let retriedThisSession = false;
-let flushing = false;
+let initialized = false;
 let listenersAttached = false;
+let detachListeners: (() => void) | null = null;
+// Rust 侧是开关的唯一权威；这里只缓存最近一次读到的值，用于关闭时少发无意义 IPC。
+let enabledCache: boolean | null = null;
 
-function safeStorageGet(key: string): string | null {
+function safeInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
   try {
-    return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+    return Promise.resolve(invoke<T>(command, args)).catch(() => undefined);
   } catch {
-    return null;
+    return Promise.resolve(undefined);
   }
 }
 
-function safeStorageSet(key: string, value: string): void {
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(key, value);
+/** 读取开关状态（Rust 持久化设置）。环境不支持时返回 true，与默认开启保持一致。 */
+export function getUsageEnabled(): Promise<boolean> {
+  return safeInvoke<boolean>('usage_get_enabled').then((value) => {
+    if (typeof value === 'boolean') {
+      enabledCache = value;
+      return value;
     }
-  } catch {
-    /* 存储不可用时静默 */
-  }
-}
-
-function safeStorageRemove(key: string): void {
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(key);
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
-function randomHex(byteCount: number): string {
-  const bytes = new Uint8Array(byteCount);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
-  }
-  return Array.from(bytes)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-// 仅测试/调试用：window.__USAGE_DISABLED__ = true 可整体关闭采集（不暴露在设置界面里）。
-function isForceDisabled(): boolean {
-  if (typeof window === 'undefined') {
-    return true;
-  }
-  return Boolean((window as unknown as { __USAGE_DISABLED__?: boolean }).__USAGE_DISABLED__);
-}
-
-export function getUsageEnabled(): boolean {
-  return !isForceDisabled();
-}
-
-export function setUsageEnabled(_enabled: boolean): void {
-  // 保留内部测试接口；匿名使用统计始终运行
-}
-
-export function getUsageEndpoint(): string {
-  const override = safeStorageGet(ENDPOINT_KEY);
-  return override && override.trim() ? override.trim() : DEFAULT_ENDPOINT;
-}
-
-export function getInstallId(): string {
-  const existing = safeStorageGet(INSTALL_ID_KEY);
-  if (existing && /^[0-9a-f]{16,64}$/.test(existing)) {
-    return existing;
-  }
-  const created = randomHex(16); // 32 位小写 hex，兼容旧用户的 16 位 id
-  safeStorageSet(INSTALL_ID_KEY, created);
-  return created;
-}
-
-function isUsageEvent(value: unknown): value is UsageEvent {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-  const event = value as Partial<UsageEvent>;
-  return (
-    typeof event.eid === 'string' &&
-    (event.type === 'open' || event.type === 'exit') &&
-    typeof event.t === 'number' &&
-    Number.isFinite(event.t) &&
-    typeof event.version === 'string' &&
-    typeof event.session === 'string'
-  );
-}
-
-function pruneQueue(queue: UsageEvent[]): UsageEvent[] {
-  const cutoff = Math.floor(Date.now() / 1000) - QUEUE_TTL_SECONDS;
-  return queue.filter((event) => event.t >= cutoff).slice(-QUEUE_MAX);
-}
-
-export function readUsageQueue(): UsageEvent[] {
-  const raw = safeStorageGet(QUEUE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      throw new Error('usage queue is not an array');
-    }
-    return pruneQueue(parsed.filter(isUsageEvent));
-  } catch {
-    safeStorageRemove(QUEUE_KEY);
-    return [];
-  }
-}
-
-function writeUsageQueue(queue: UsageEvent[]): void {
-  if (queue.length === 0) {
-    safeStorageRemove(QUEUE_KEY);
-    return;
-  }
-  safeStorageSet(QUEUE_KEY, JSON.stringify(pruneQueue(queue)));
-}
-
-function enqueueEvent(event: UsageEvent): void {
-  const queue = readUsageQueue();
-  queue.push(event);
-  writeUsageQueue(queue);
-}
-
-function removeEventsFromQueue(eids: ReadonlySet<string>): void {
-  if (eids.size === 0) {
-    return;
-  }
-  const queue = readUsageQueue().filter((event) => !eids.has(event.eid));
-  writeUsageQueue(queue);
-}
-
-function clearOpenTimer(): void {
-  if (openTimer != null) {
-    window.clearTimeout(openTimer);
-    openTimer = null;
-  }
-}
-
-function clearRetryTimer(): void {
-  if (retryTimer != null) {
-    window.clearTimeout(retryTimer);
-    retryTimer = null;
-  }
-}
-
-function detectPlatform(): { platform: string; arch: string; os_version: string } {
-  if (typeof navigator === 'undefined') {
-    return { platform: 'unknown', arch: 'unknown', os_version: 'unknown' };
-  }
-  const ua = navigator.userAgent || '';
-  const navPlatform = navigator.platform || '';
-  const uaData = (
-    navigator as unknown as {
-      userAgentData?: { architecture?: string; platform?: string; platformVersion?: string };
-    }
-  ).userAgentData;
-
-  let platform = 'unknown';
-  if (/Windows/i.test(ua) || /Win/i.test(navPlatform)) {
-    platform = 'windows';
-  } else if (/Mac OS X|Macintosh|MacIntel/i.test(ua) || /Mac/i.test(navPlatform)) {
-    platform = 'macos';
-  } else if (/Linux|X11/i.test(ua) || /Linux/i.test(navPlatform)) {
-    platform = 'linux';
-  }
-
-  let osVersion = 'unknown';
-  const macMatch = ua.match(/Mac OS X[ _](\d+(?:[._]\d+)*)/i);
-  if (macMatch?.[1]) {
-    osVersion = macMatch[1].replace(/_/g, '.');
-  } else {
-    const winMatch = ua.match(/Windows NT[ ]([\d.]+)/i);
-    if (winMatch?.[1]) {
-      osVersion = winMatch[1];
-    } else if (platform === 'linux') {
-      osVersion = 'Linux';
-    }
-  }
-
-  let arch = 'unknown';
-  const rawArch = (uaData?.architecture || '').toLowerCase();
-  if (rawArch === 'arm') {
-    arch = 'arm64';
-  } else if (rawArch === 'x86') {
-    arch = 'x64';
-  } else if (/arm64|aarch64/i.test(ua)) {
-    arch = 'arm64';
-  } else if (/x86_64|Win64|x64|Intel Mac/i.test(ua)) {
-    arch = 'x64';
-  }
-
-  return { platform, arch, os_version: osVersion };
-}
-
-type DailyState = { date: string; count: number };
-
-function localDateKey(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
-function takeDailyBudget(): boolean {
-  let state: DailyState = { date: localDateKey(), count: 0 };
-  const raw = safeStorageGet(DAILY_KEY);
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as Partial<DailyState>;
-      if (
-        typeof parsed.date === 'string' &&
-        typeof parsed.count === 'number' &&
-        parsed.date === state.date
-      ) {
-        state = { date: parsed.date, count: parsed.count };
-      }
-    } catch {
-      /* 损坏则重建 */
-    }
-  }
-  if (state.count >= DAILY_REQUEST_LIMIT) {
-    return false;
-  }
-  state.count += 1;
-  safeStorageSet(DAILY_KEY, JSON.stringify(state));
-  return true;
-}
-
-function buildPayload(events: UsageEvent[]): UsagePayload {
-  const installId = getInstallId();
-  const { platform, arch, os_version: osVersion } = detectPlatform();
-  return {
-    schema: 1,
-    app: 'cihai',
-    install_id: installId,
-    version: APP_VERSION,
-    platform,
-    arch,
-    os_version: osVersion,
-    locale: i18n.language || 'en-US',
-    channel: 'cihai',
-    tz_offset: -new Date().getTimezoneOffset(),
-    events,
-  };
-}
-
-type SendResult = 'ok' | 'drop' | 'rateLimited' | 'keep';
-
-async function sendBatch(events: UsageEvent[]): Promise<SendResult> {
-  if (typeof fetch !== 'function') {
-    return 'keep';
-  }
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(getUsageEndpoint(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildPayload(events)),
-      signal: controller.signal,
-    });
-    if (response.ok) {
-      return 'ok';
-    }
-    if (response.status === 429) {
-      return 'rateLimited';
-    }
-    if (response.status >= 400 && response.status < 500) {
-      return 'drop';
-    }
-    return 'keep';
-  } catch {
-    return 'keep';
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-function scheduleRetry(): void {
-  if (retriedThisSession || retryTimer != null) {
-    return;
-  }
-  retriedThisSession = true;
-  retryTimer = window.setTimeout(() => {
-    retryTimer = null;
-    void flushUsageQueue();
-  }, RETRY_DELAY_MS);
-}
-
-/** 异步补报队列里的事件（open/exit 都走这里）。失败静默、保留队列。 */
-export async function flushUsageQueue(): Promise<void> {
-  if (flushing || !getUsageEnabled()) {
-    return;
-  }
-  flushing = true;
-  try {
-    while (getUsageEnabled()) {
-      const queue = readUsageQueue();
-      if (queue.length === 0) {
-        break;
-      }
-      const batch = queue.slice(0, MAX_EVENTS_PER_REQUEST);
-      if (!takeDailyBudget()) {
-        break;
-      }
-      const result = await sendBatch(batch);
-      if (result === 'ok' || result === 'drop') {
-        removeEventsFromQueue(new Set(batch.map((event) => event.eid)));
-        if (result === 'drop') {
-          break; // 4xx（429 除外）丢弃该批，其余留待下次
-        }
-        continue;
-      }
-      if (result === 'rateLimited') {
-        break; // 429：本次不再重试，队列保留
-      }
-      scheduleRetry();
-      break;
-    }
-  } finally {
-    flushing = false;
-  }
-}
-
-function startSession(): void {
-  if (sessionId) {
-    return;
-  }
-  sessionId = randomHex(6); // 12 位 hex
-  sessionStartedAt = Date.now();
-  openRecorded = false;
-  exitRecorded = false;
-}
-
-function recordOpenEvent(): void {
-  if (!sessionId || openRecorded || !getUsageEnabled()) {
-    return;
-  }
-  openRecorded = true;
-  enqueueEvent({
-    eid: randomHex(8),
-    type: 'open',
-    t: Math.floor(sessionStartedAt / 1000),
-    version: APP_VERSION,
-    session: sessionId,
+    return enabledCache ?? true;
   });
 }
-
-/** 正常退出：把 exit（带 session/duration_s）写入本地队列，不立即联网。 */
-export function recordUsageExit(): void {
-  if (!sessionId || exitRecorded || !getUsageEnabled()) {
-    return;
-  }
-  // 若启动后 2–5 秒内就退出，open 还没记：补上 open，保证同一 session 成对。
-  if (!openRecorded) {
-    recordOpenEvent();
-  }
-  exitRecorded = true;
-  const durationSeconds = Math.max(
-    0,
-    Math.min(86400, Math.round((Date.now() - sessionStartedAt) / 1000)),
-  );
-  enqueueEvent({
-    eid: randomHex(8),
-    type: 'exit',
-    t: Math.floor(Date.now() / 1000),
-    version: APP_VERSION,
-    session: sessionId,
-    duration_s: durationSeconds,
-  });
-}
-
-function attachExitListeners(): void {
-  if (listenersAttached || typeof window === 'undefined') {
-    return;
-  }
-  listenersAttached = true;
-  window.addEventListener('beforeunload', recordUsageExit);
-  window.addEventListener('pagehide', recordUsageExit);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      recordUsageExit();
-    }
-  });
-  // Tauri 窗口关闭/隐藏：只旁听，不 preventDefault、不拦截关闭。
-  void import('@tauri-apps/api/window')
-    .then(({ getCurrentWindow }) =>
-      getCurrentWindow().onCloseRequested(() => {
-        recordUsageExit();
-      }),
-    )
-    .catch(() => {
-      /* 非 Tauri 环境（测试/浏览器）忽略 */
-    });
-}
-
-let initializedBefore = false;
 
 /**
- * 在应用启动时调用一次（main.tsx 模块级，幂等；React StrictMode 不会重复记 open）。
- * 不等待网络、不阻塞启动。
+ * 修改开关：关闭时 Rust 立即停止采集并清空内存 + 磁盘队列，不再发任何统计请求；
+ * 重新开启会生成新的 install_id。
  */
-export function initializeUsageTracking(): void {
-  if (initializedBefore || typeof window === 'undefined') {
-    return;
-  }
-  initializedBefore = true;
-  if (!getUsageEnabled()) {
-    return;
-  }
-  startSession();
-  attachExitListeners();
-  const delay = OPEN_DELAY_MIN_MS + Math.floor(Math.random() * (OPEN_DELAY_MAX_MS - OPEN_DELAY_MIN_MS + 1));
-  openTimer = window.setTimeout(() => {
-    openTimer = null;
-    if (!getUsageEnabled()) {
-      return;
-    }
-    recordOpenEvent();
-    void flushUsageQueue();
-  }, delay);
+export function setUsageEnabled(enabled: boolean): Promise<boolean> {
+  return safeInvoke<boolean>('usage_set_enabled', { enabled }).then((value) => {
+    const next = typeof value === 'boolean' ? value : enabled;
+    enabledCache = next;
+    return next;
+  });
 }
 
-/** 仅供测试：重置模块内部状态（不清 localStorage）。 */
+function currentLocale(): string {
+  const language = (i18n as { language?: unknown } | undefined)?.language;
+  return typeof language === 'string' && language ? language : 'unknown';
+}
+
+/** 告诉 Rust 当前的界面语言与本地时区偏移（分钟，东八区为 +480）。 */
+export function syncUsageLocale(): void {
+  const locale = currentLocale();
+  const tzOffset =
+    typeof Date !== 'undefined' && typeof Date.prototype.getTimezoneOffset === 'function'
+      ? -new Date().getTimezoneOffset()
+      : 0;
+  void safeInvoke('usage_configure', { locale, tzOffset });
+}
+
+/**
+ * 上报一次白名单动作。绝不传路径、文件名、搜索词或任何输入内容；
+ * props 只能是短枚举（如 source: 'hotkey'）或约定过的布尔/数量。
+ */
+export function reportUsageAction(action: UsageAction, props?: UsageProps): void {
+  if (enabledCache === false || !USAGE_ACTION_ALLOWLIST.includes(action)) {
+    return;
+  }
+  const payload: Record<string, unknown> = { action };
+  if (props && Object.keys(props).length > 0) {
+    payload.props = props;
+  }
+  void safeInvoke('usage_report_action', payload);
+}
+
+function reportVisibility(hidden: boolean): void {
+  if (enabledCache === false) {
+    return;
+  }
+  void safeInvoke('usage_report_visibility', { hidden });
+}
+
+function readDocumentHidden(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  return document.visibilityState === 'hidden';
+}
+
+/**
+ * 启动桥接（main.tsx 模块级调用一次；React StrictMode 下幂等）。
+ * 不在这里记 open/exit：Rust 侧在进程启动时已经入队 launch + active_start(open)，
+ * 进程退出由 Tauri RunEvent 触发 Rust 的 exit。
+ */
+export function initializeUsageTracking(): void {
+  if (typeof window === 'undefined' || initialized) {
+    return;
+  }
+  initialized = true;
+
+  syncUsageLocale();
+  try {
+    const maybeOn = (i18n as { on?: (event: string, handler: () => void) => void }).on;
+    if (typeof maybeOn === 'function') {
+      maybeOn.call(i18n, 'languageChanged', syncUsageLocale);
+    }
+  } catch {
+    /* 语言变化同步失败不影响统计主流程 */
+  }
+
+  if (!listenersAttached && typeof document !== 'undefined') {
+    listenersAttached = true;
+    const onVisibilityChange = (): void => {
+      reportVisibility(readDocumentHidden());
+    };
+    // 页面被隐藏/卸载只代表页面不可见：结束活跃区间，不发 exit。
+    const onPageHide = (): void => {
+      reportVisibility(true);
+    };
+    const onPageShow = (): void => {
+      reportVisibility(false);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    detachListeners = (): void => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+    // 初始状态同步给 Rust（例如启动时窗口就在后台）。
+    reportVisibility(readDocumentHidden());
+  }
+
+  // 读一次开关状态填充缓存；关闭后 reportUsageAction / visibility 不再发 IPC。
+  void getUsageEnabled();
+}
+
+/** 仅测试用：重置桥接模块状态。 */
 export function __resetUsageStateForTests(): void {
-  clearOpenTimer();
-  clearRetryTimer();
-  initializedBefore = false;
-  sessionId = null;
-  sessionStartedAt = 0;
-  openRecorded = false;
-  exitRecorded = false;
-  retriedThisSession = false;
-  flushing = false;
+  detachListeners?.();
+  detachListeners = null;
+  initialized = false;
   listenersAttached = false;
+  enabledCache = null;
 }
 
 export const __test__ = {
-  QUEUE_MAX,
-  QUEUE_TTL_SECONDS,
-  MAX_EVENTS_PER_REQUEST,
-  REQUEST_TIMEOUT_MS,
-  RETRY_DELAY_MS,
-  DAILY_REQUEST_LIMIT,
-  DEFAULT_ENDPOINT,
-  INSTALL_ID_KEY,
-  QUEUE_KEY,
-  DISABLED_KEY,
-  ENDPOINT_KEY,
-  DAILY_KEY,
-  buildPayload,
-  detectPlatform,
+  USAGE_ACTION_ALLOWLIST,
+  readDocumentHidden,
 };

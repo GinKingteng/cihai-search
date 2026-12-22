@@ -7,6 +7,7 @@ import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
 import i18n from '../i18n/config';
 import LanguageSwitcher from './LanguageSwitcher';
 import { notify } from '../lib/toast';
+import { getUsageEnabled, setUsageEnabled } from '../lib/usage';
 import ThemeSwitcher from './ThemeSwitcher';
 import { CHANGELOG } from '../constants/changelog';
 import {
@@ -147,6 +148,7 @@ export function PreferencesOverlay({
   const localizedChangelog = t('changelog', { returnObjects: true }) as unknown as ChangelogLocalizedEntry[];
   const changelogList = Array.isArray(localizedChangelog) ? localizedChangelog : [];
   const [section, setSection] = useState<SectionKey>('general');
+  const [usageEnabled, setUsageEnabledState] = useState(true);
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'uptodate' | 'available' | 'error'>('idle');
   const [latestVersion, setLatestVersion] = useState('');
   const [updateErrorKey, setUpdateErrorKey] = useState('');
@@ -204,6 +206,26 @@ export function PreferencesOverlay({
   const [customSuffix, setCustomSuffix] = useState<string>('');
   const [suffixError, setSuffixError] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
+
+  // 统计开关的权威值在 Rust 侧：打开设置页时读取一次，切换时立即生效（不等“保存”）。
+  useEffect(() => {
+    let cancelled = false;
+    void getUsageEnabled().then((value) => {
+      if (!cancelled) {
+        setUsageEnabledState(value);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleUsageEnabledChange = useCallback((next: boolean) => {
+    setUsageEnabledState(next);
+    void setUsageEnabled(next).then((value) => {
+      setUsageEnabledState(value);
+    });
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -519,6 +541,14 @@ export function PreferencesOverlay({
                 <div className="preferences-row__details">
                   <p className="preferences-label">{t('preferences.usage.label')}</p>
                   <p className="preferences-hint">{t('preferences.usage.hint')}</p>
+                  <p className="preferences-hint">{t('preferences.usage.privacy')}</p>
+                </div>
+                <div className="preferences-control">
+                  <OnOffChoice
+                    name={t('preferences.usage.label')}
+                    value={usageEnabled}
+                    onChange={handleUsageEnabledChange}
+                  />
                 </div>
               </div>
               <div className="preferences-row">

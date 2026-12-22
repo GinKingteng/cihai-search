@@ -6,6 +6,7 @@ mod search_activity;
 mod sort;
 mod window_controls;
 mod updater;
+mod usage;
 
 use anyhow::{Context, Result};
 use background::{
@@ -92,7 +93,9 @@ pub fn run() -> Result<()> {
             }
 
             match event {
-                WindowEvent::Focused(_) => {
+                WindowEvent::Focused(focused) => {
+                    // 活跃区间跟随窗口前台状态：失焦只结束 active 区间，不算退出。
+                    usage::report_window_focus(*focused);
                     let _ = update_window_state_tx_for_window.try_send(());
                 }
                 WindowEvent::CloseRequested { api, .. } => {
@@ -108,6 +111,8 @@ pub fn run() -> Result<()> {
                     };
 
                     if hide_window(&window) {
+                        // 关闭窗口 = 隐藏到后台常驻：只发 active_end(window_closed)，绝不发 exit。
+                        usage::report_window_hidden("window_closed");
                         let _ = update_window_state_tx_for_window.try_send(());
                         info!("Main window hidden; Cardinal keeps running in the background");
                     }
@@ -150,9 +155,17 @@ pub fn run() -> Result<()> {
             volume_name,
             updater::check_update,
             updater::current_version,
+            usage::usage_get_enabled,
+            usage::usage_set_enabled,
+            usage::usage_report_action,
+            usage::usage_report_visibility,
+            usage::usage_configure,
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    // 匿名使用统计 v2：恢复离线队列、入队本次启动的 launch + active_start，并启动上报线程。
+    usage::initialize(&app.handle().to_owned());
 
     // 窗口跟着当前桌面走：从别的 Space 按快捷键唤起时，不要把人甩回原来的桌面
     if let Some(window) = app.get_webview_window("main") {
@@ -202,9 +215,14 @@ pub fn run() -> Result<()> {
         app.run(move |app_handle, event| match event {
             RunEvent::Exit => {
                 APP_QUIT.store(true, Ordering::Relaxed);
+                // 幂等：若 ExitRequested 已经 flush 过，这里不会再发 exit。
+                usage::shutdown(Duration::from_millis(1200));
                 flush_cache_to_file_once(&finish_tx, db_path);
             }
             RunEvent::ExitRequested { api, code, .. } => {
+                // 只有进程退出才发 exit（含 uptime_s / duration_s）；隐藏/关窗走不到这里。
+                // 退出前同步尽力 flush，预算内完成即返回，不阻塞退出过久。
+                usage::shutdown(Duration::from_millis(1200));
                 let already_requested = EXIT_REQUESTED.swap(true, Ordering::Relaxed);
                 APP_QUIT.store(true, Ordering::Relaxed);
                 if !already_requested {
