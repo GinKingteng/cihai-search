@@ -2,8 +2,17 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
+import { homeDir as resolveHomeDir } from '@tauri-apps/api/path';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
+import {
+  classifyExcludedPaths,
+  getSearchScopeKind,
+  isIgnoreMarkerLine,
+  isSameScopePath,
+  scopeIncludesHome,
+  scopeIncludesLibrary,
+} from '../utils/ignoreScope';
 import i18n from '../i18n/config';
 import LanguageSwitcher from './LanguageSwitcher';
 import { notify } from '../lib/toast';
@@ -28,11 +37,10 @@ import {
 import {
   addBlockedSuffix,
   buildIgnoreList,
+  isFixedBlockedSuffix,
   isValidSuffix,
   parseIgnoreConfig,
   removeBlockedSuffix,
-  restoreDefaultBlocked,
-  sameSuffix,
 } from '../utils/blockedList';
 import {
   APP_AUTHOR,
@@ -49,14 +57,21 @@ const OnOffChoice = ({
   name,
   value,
   onChange,
+  disabled = false,
 }: {
   name: string;
   value: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
 }): React.JSX.Element => {
   const { t } = useTranslation();
   return (
-    <div className="preferences-segmented" role="radiogroup" aria-label={name}>
+    <div
+      className={`preferences-segmented${disabled ? ' is-disabled' : ''}`}
+      role="radiogroup"
+      aria-label={name}
+      aria-disabled={disabled || undefined}
+    >
       {[
         { label: t('preferences.off'), on: false },
         { label: t('preferences.on'), on: true },
@@ -67,8 +82,13 @@ const OnOffChoice = ({
           role="radio"
           aria-checked={value === option.on}
           aria-label={t('preferences.choiceAria', { name, option: option.label })}
+          disabled={disabled}
           className={`preferences-segmented__btn${value === option.on ? ' is-on' : ''}`}
-          onClick={() => onChange(option.on)}
+          onClick={() => {
+            if (!disabled) {
+              onChange(option.on);
+            }
+          }}
         >
           {option.label}
         </button>
@@ -205,7 +225,27 @@ export function PreferencesOverlay({
   const [chatIndexed, setChatIndexed] = useState<boolean>(() => initialConfig.chatIndexed);
   const [customSuffix, setCustomSuffix] = useState<string>('');
   const [suffixError, setSuffixError] = useState<string | null>(null);
-  const [pickError, setPickError] = useState<string | null>(null);
+  const [pathPickError, setPathPickError] = useState<string | null>(null);
+  const [ignorePickError, setIgnorePickError] = useState<string | null>(null);
+  // 真实主目录：只用于把 ~/Library 与 /Users/xxx/Library 这类绝对路径对上。
+  // 拿不到时（非 Tauri 环境/测试 mock）退回只比较同写法的保守规则。
+  const [homePath, setHomePath] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void resolveHomeDir()
+      .then((value) => {
+        if (!cancelled && typeof value === 'string' && value.trim().length > 0) {
+          setHomePath(value.trim());
+        }
+      })
+      .catch(() => {
+        // 解析失败不阻塞设置页：范围关系按保守写法判断
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // 统计开关的权威值在 Rust 侧：打开设置页时读取一次，切换时立即生效（不等“保存”）。
   useEffect(() => {
@@ -259,6 +299,8 @@ export function PreferencesOverlay({
     setChatIndexed(parsed.chatIndexed);
     setSuffixError(null);
     setCustomSuffix('');
+    setPathPickError(null);
+    setIgnorePickError(null);
   }, [open, watchRoot, ignorePaths]);
 
   const commitThreshold = useCallback(() => {
@@ -302,10 +344,36 @@ export function PreferencesOverlay({
     [ignorePathsInput],
   );
 
+  const trimmedWatchRoot = watchRootInput.trim();
+  const scopeKind = getSearchScopeKind(trimmedWatchRoot, homePath);
+  const homeWithinScope = scopeIncludesHome(trimmedWatchRoot, homePath);
+  const libraryWithinScope = scopeIncludesLibrary(trimmedWatchRoot, homePath);
+
+  // 展示给用户的排除路径：内部标记（#blk:、#chat:off 等）不混进路径清单。
+  // 保存时由 buildIgnoreList 依据状态重新拼回标记，不会丢。
+  const excludedDisplayPaths = useMemo(
+    () => parsedIgnorePaths.filter((line) => !isIgnoreMarkerLine(line)),
+    [parsedIgnorePaths],
+  );
+
+  const excludedPathStatuses = useMemo(
+    () => classifyExcludedPaths(excludedDisplayPaths, trimmedWatchRoot, homePath),
+    [excludedDisplayPaths, trimmedWatchRoot, homePath],
+  );
+
+  const scopeConflicts = useMemo(
+    () => excludedPathStatuses.filter((item) => item.status === 'conflict'),
+    [excludedPathStatuses],
+  );
+
+  const librarySkipped = excludedDisplayPaths.some((line) =>
+    isSameScopePath(line, '~/Library', homePath),
+  );
+
   const ignorePathsErrorMessage = useMemo(() => {
-    const invalid = parsedIgnorePaths.find((line) => !isPathInputValid(line));
+    const invalid = excludedDisplayPaths.find((line) => !isPathInputValid(line));
     return invalid ? t('ignorePaths.errors.absolute') : null;
-  }, [parsedIgnorePaths, t]);
+  }, [excludedDisplayPaths, t]);
 
   const handleIgnorePathsKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Escape') {
@@ -322,28 +390,38 @@ export function PreferencesOverlay({
       setSuffixError(t('preferences.index.suffixError'));
       return;
     }
+    if (isFixedBlockedSuffix(clean)) {
+      setSuffixError(t('preferences.index.fixedSuffixError'));
+      return;
+    }
     setBlockedDraft((prev) => addBlockedSuffix(prev, clean));
     setCustomSuffix('');
     setSuffixError(null);
-  };
-
-  const toggleSuffix = (suffix: string, active: boolean): void => {
-    setBlockedDraft((prev) =>
-      active ? removeBlockedSuffix(prev, suffix) : addBlockedSuffix(prev, suffix),
-    );
   };
 
   const draftIgnoreList = buildIgnoreList({
     paths: parsedIgnorePaths,
     blocked: blockedDraft,
     chatIndexed,
+    extraMarkers: initialConfig.extraMarkers,
   });
 
-  // 不属于任何预设分组的后缀（用户自己补的），要单独列出来，否则看不见也删不掉
-  const customBlocked = useMemo(() => {
-    const preset = new Set(BLOCKED_GROUPS.flatMap((group) => group.suffixes));
-    return blockedDraft.filter((suffix) => !preset.has(suffix)).sort();
-  }, [blockedDraft]);
+  const handleRemoveIgnorePath = (target: string): void => {
+    let removed = false;
+    const next = parsedIgnorePaths.filter((line) => {
+      if (!removed && !isIgnoreMarkerLine(line) && line === target) {
+        removed = true;
+        return false;
+      }
+      return true;
+    });
+    setIgnorePathsInput(next.join('\n'));
+  };
+
+  const handleLibrarySkippedChange = (skipped: boolean): void => {
+    const rest = parsedIgnorePaths.filter((line) => !isSameScopePath(line, '~/Library', homePath));
+    setIgnorePathsInput((skipped ? [...rest, '~/Library'] : rest).join('\n'));
+  };
 
   const dirty =
     thresholdInput !== sortThreshold.toString() ||
@@ -352,8 +430,7 @@ export function PreferencesOverlay({
 
   // 用系统目录选择器，省得手抄路径
   const pickDirectories = useCallback(
-    async (multiple: boolean): Promise<string[]> => {
-      setPickError(null);
+    async (multiple: boolean): Promise<string[] | null> => {
       try {
         const selection = await openDialog({
           directory: true,
@@ -367,36 +444,61 @@ export function PreferencesOverlay({
         return Array.isArray(selection) ? selection : [selection];
       } catch (error) {
         console.error('failed to open directory picker', error);
-        setPickError(t('preferences.index.pickerError'));
-        return [];
+        return null;
       }
     },
-    [watchRootInput],
+    [watchRootInput, t],
   );
 
   const handlePickWatchRoot = async (): Promise<void> => {
-    const [picked] = await pickDirectories(false);
-    if (picked) {
-      setWatchRootInput(picked);
+    const picked = await pickDirectories(false);
+    if (picked === null) {
+      setPathPickError(t('preferences.index.pickerError'));
+      return;
+    }
+    setPathPickError(null);
+    if (picked[0]) {
+      setWatchRootInput(picked[0]);
     }
   };
 
   const handlePickIgnorePaths = async (): Promise<void> => {
     const picked = await pickDirectories(true);
+    if (picked === null) {
+      setIgnorePickError(t('preferences.index.pickerError'));
+      return;
+    }
+    setIgnorePickError(null);
     if (picked.length === 0) {
       return;
     }
     const merged = [...parsedIgnorePaths];
     for (const item of picked) {
-      if (!merged.includes(item)) {
+      if (!merged.some((entry) => isSameScopePath(entry, item, homePath))) {
         merged.push(item);
       }
     }
     setIgnorePathsInput(merged.join('\n'));
   };
 
+  // 三种搜索位置的联动：主目录/整台 Mac 会同步 ~/Library 这一条排除项
+  // （与「跳过 ~/Library」开关、下方路径清单是同一份 ignorePathsInput）。
+  const handleSelectHomeScope = (): void => {
+    setWatchRootInput('~');
+    if (!parsedIgnorePaths.some((line) => isSameScopePath(line, '~/Library', homePath))) {
+      setIgnorePathsInput([...parsedIgnorePaths, '~/Library'].join('\n'));
+    }
+  };
+
+  const handleSelectDiskScope = (): void => {
+    setWatchRootInput('/');
+    setIgnorePathsInput(
+      parsedIgnorePaths.filter((line) => !isSameScopePath(line, '~/Library', homePath)).join('\n'),
+    );
+  };
+
   const handleSave = (): void => {
-    if (watchRootErrorMessage || ignorePathsErrorMessage) {
+    if (watchRootErrorMessage || ignorePathsErrorMessage || scopeConflicts.length > 0) {
       return;
     }
     commitThreshold();
@@ -412,7 +514,7 @@ export function PreferencesOverlay({
     setWatchRootInput(defaultWatchRoot);
     const defaults = parseIgnoreConfig(defaultIgnorePaths);
     setIgnorePathsInput(defaults.paths.join('\n'));
-    setBlockedDraft(restoreDefaultBlocked());
+    setBlockedDraft(defaults.blocked);
     setChatIndexed(true);
     onReset();
     notify(t('toast.resetDone'));
@@ -497,7 +599,9 @@ export function PreferencesOverlay({
             className="preferences-save"
             type="button"
             onClick={handleSave}
-            disabled={Boolean(watchRootErrorMessage || ignorePathsErrorMessage)}
+            disabled={Boolean(
+              watchRootErrorMessage || ignorePathsErrorMessage || scopeConflicts.length > 0,
+            )}
           >
             {t('preferences.save')}
           </button>
@@ -564,291 +668,7 @@ export function PreferencesOverlay({
                   />
                 </div>
               </div>
-            </section>
-          ) : null}
-
-          {section === 'index' ? (
-            <section className="preferences-section" aria-label={t('preferences.sections.index')}>
-              <div className="preferences-row">
-                <div className="preferences-row__details">
-                  <p className="preferences-label">{t('preferences.index.scope')}</p>
-                  <p className="preferences-hint">
-                    {t('preferences.index.scopeHint1')}
-                    {t('preferences.index.scopeHint2')}
-                    <span className="preferences-hint__count">
-                      {t('preferences.index.indexed', { n: scannedFiles.toLocaleString() })}
-                    </span>
-                  </p>
-                </div>
-                <div className="preferences-control">
-                  <div className="preferences-preset">
-                    {(
-                      [
-                        { key: 'disk', label: i18n.t('preferences.index.presetDisk'), root: '/', ignoreLibrary: false },
-                        { key: 'home', label: i18n.t('preferences.index.presetHome'), root: '~', ignoreLibrary: true },
-                      ] as const
-                    ).map((preset) => {
-                      const active = preset.ignoreLibrary
-                        ? watchRootInput === '~'
-                        : watchRootInput === '/';
-                      return (
-                        <button
-                          key={preset.key}
-                          type="button"
-                          className={`preferences-preset__btn${active ? ' is-on' : ''}`}
-                          aria-pressed={active}
-                          onClick={() => {
-                            setWatchRootInput(preset.root);
-                            const next = ignorePathsInput
-                              .split('\n')
-                              .map((item) => item.trim())
-                              .filter((item) => item && item !== '~/Library');
-                            setIgnorePathsInput(
-                              (preset.ignoreLibrary ? [...next, '~/Library'] : next).join('\n'),
-                            );
-                          }}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="preferences-row">
-                <div className="preferences-row__details">
-                  <p className="preferences-label" title={t('watchRoot.help')}>
-                    {t('watchRoot.label')}
-                  </p>
-                </div>
-                <div className="preferences-control">
-                  <input
-                    className="preferences-field preferences-field--path"
-                    type="text"
-                    value={watchRootInput}
-                    onChange={(event) => setWatchRootInput(event.target.value)}
-                    aria-label={t('watchRoot.label')}
-                    spellCheck={false}
-                  />
-                  {watchRootErrorMessage ? (
-                    <p className="preferences-hint preferences-hint--error">
-                      {t(watchRootErrorMessage)}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="preferences-row">
-                <div className="preferences-row__details">
-                  <p className="preferences-label">{t('preferences.index.chatFiles')}</p>
-                  <p className="preferences-hint">
-                    {t('preferences.index.chatHint1')}
-                    {t('preferences.index.chatHint2')}
-                  </p>
-                </div>
-                <div className="preferences-control">
-                  <OnOffChoice
-                    name={t('preferences.index.chatFiles')}
-                    value={chatIndexed}
-                    onChange={setChatIndexed}
-                  />
-                </div>
-              </div>
-
-              <div className="preferences-row">
-                <div className="preferences-row__details">
-                  <p className="preferences-label">{t('preferences.index.library')}</p>
-                  <p className="preferences-hint">
-                    {t('preferences.index.libraryHint1')}
-                    {t('preferences.index.libraryHint2')}
-                  </p>
-                </div>
-                <div className="preferences-control">
-                  <OnOffChoice
-                    name={t('preferences.index.libraryShort')}
-                    value={!ignorePathsInput.split('\n').includes('~/Library')}
-                    onChange={(next) => {
-                      const rest = ignorePathsInput
-                        .split('\n')
-                        .map((item) => item.trim())
-                        .filter((item) => item && item !== '~/Library');
-                      setIgnorePathsInput((next ? rest : [...rest, '~/Library']).join('\n'));
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="preferences-row">
-                <div className="preferences-row__details">
-                  <p className="preferences-label">{t('preferences.index.excluded')}</p>
-                  <p className="preferences-hint">
-                    {t('preferences.index.excludedHint')}
-                  </p>
-                </div>
-                <div className="preferences-control">
-                  <textarea
-                    className="preferences-field preferences-textarea"
-                    value={ignorePathsInput}
-                    onChange={(event) => setIgnorePathsInput(event.target.value)}
-                    aria-label={t('ignorePaths.label')}
-                    spellCheck={false}
-                  />
-                  {ignorePathsErrorMessage ? (
-                    <p className="preferences-hint preferences-hint--error">
-                      {t(ignorePathsErrorMessage)}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="preferences-row preferences-row--stack">
-                <div className="preferences-row__details">
-                  <p className="preferences-label">{t('preferences.index.blocked')}</p>
-                  <p className="preferences-hint">
-                    {t('preferences.index.blockedHint1')}
-                    {t('preferences.index.blockedHint2')}
-                  </p>
-                </div>
-                <div className="blocked-groups">
-                  {BLOCKED_GROUPS.map((group) => (
-                    <div className="blocked-group" key={group.id}>
-                      <div className="blocked-group__head">
-                        <span className="blocked-group__label">{t(group.labelKey)}</span>
-                        <span className="blocked-group__hint">{t(group.hintKey)}</span>
-                      </div>
-                      <div className="blocked-group__chips">
-                        {group.suffixes.map((suffix) => {
-                          const active = blockedDraft.some((item) => sameSuffix(item, suffix));
-                          return (
-                            <button
-                              key={suffix}
-                              type="button"
-                              className={`blocked-chip${active ? ' is-on' : ''}`}
-                              aria-pressed={active}
-                              title={active ? t('preferences.index.clickUnblock') : t('preferences.index.clickBlock')}
-                              onClick={() => toggleSuffix(suffix, active)}
-                            >
-                              .{suffix}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-
-                  <div className="blocked-group">
-                    <div className="blocked-group__head">
-                      <span className="blocked-group__label">{t('preferences.index.groupChat')}</span>
-                      <span className="blocked-group__hint">{t('preferences.index.groupChatHint')}</span>
-                    </div>
-                    <div className="blocked-group__chips">
-                      {CHAT_SCOPED_SUFFIXES.map((suffix) => (
-                        <span key={suffix} className="blocked-chip is-locked" title={t('preferences.index.fixedRule')}>
-                          .{suffix}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {customBlocked.length > 0 ? (
-                    <div className="blocked-group">
-                      <div className="blocked-group__head">
-                        <span className="blocked-group__label">{t('preferences.index.groupCustom')}</span>
-                        <span className="blocked-group__hint">{t('preferences.index.groupCustomHint')}</span>
-                      </div>
-                      <div className="blocked-group__chips">
-                        {customBlocked.map((suffix) => (
-                          <button
-                            key={suffix}
-                            type="button"
-                            className="blocked-chip is-on"
-                            aria-pressed
-                            title={t('preferences.index.unblockClick')}
-                            onClick={() => toggleSuffix(suffix, true)}
-                          >
-                            .{suffix}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-
-                <p className="blocked-note">{t(CHAT_SCOPED_NOTE_KEY)}</p>
-
-                <div className="blocked-groups">
-                  {SKIP_DIR_GROUPS.map((group) => (
-                    <div className="blocked-group" key={group.id}>
-                      <div className="blocked-group__head">
-                        <span className="blocked-group__label">{t('preferences.index.groupDir', { name: t(group.labelKey) })}</span>
-                        <span className="blocked-group__hint">{t(group.hintKey)}</span>
-                      </div>
-                      <div className="blocked-group__chips">
-                        {group.dirs.map((dir) => (
-                          <span key={dir} className="blocked-chip is-locked" title={t('preferences.index.dirRule')}>
-                            {dir}/
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-
-                  <div className="blocked-group">
-                    <div className="blocked-group__head">
-                      <span className="blocked-group__label">{t('preferences.index.groupByName')}</span>
-                      <span className="blocked-group__hint">{t('preferences.index.groupByNameHint')}</span>
-                    </div>
-                    <ul className="blocked-rules">
-                      {MACHINE_NAME_RULES.map((rule) => (
-                        <li key={rule.id}>
-                          <b>{t(rule.labelKey)}</b>
-                          {t('preferences.colon')}
-                          {t(rule.detailKey)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="blocked-tools">
-                  <input
-                    className="preferences-field blocked-tools__input"
-                    type="text"
-                    value={customSuffix}
-                    placeholder={t('preferences.index.suffixPlaceholder')}
-                    aria-label={t('preferences.index.suffixLabel')}
-                    spellCheck={false}
-                    onChange={(event) => {
-                      setCustomSuffix(event.target.value);
-                      setSuffixError(null);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        handleAddSuffix();
-                      }
-                    }}
-                  />
-                  <button type="button" className="preferences-link" onClick={handleAddSuffix}>
-                    {t('preferences.index.add')}
-                  </button>
-                  <span className="blocked-tools__count">
-                    {t('preferences.index.blockedCount', { n: blockedDraft.length })}
-                  </span>
-                  <button
-                    type="button"
-                    className="preferences-link"
-                    onClick={() => setBlockedDraft(restoreDefaultBlocked())}
-                  >
-                    {t('preferences.index.restoreList')}
-                  </button>
-                </div>
-                {suffixError ? (
-                  <p className="preferences-hint preferences-hint--error">{suffixError}</p>
-                ) : null}
-              </div>
-
+              {/* 排序上限不属于索引范围，放在「常规」里 */}
               <div className="preferences-row">
                 <div className="preferences-row__details">
                   <p className="preferences-label">{t('preferences.sortingLimit.label')}</p>
@@ -863,6 +683,430 @@ export function PreferencesOverlay({
                     onChange={handleThresholdChange}
                     aria-label={t('preferences.sortingLimit.label')}
                   />
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {section === 'index' ? (
+            <section className="preferences-section" aria-label={t('preferences.sections.index')}>
+              <div className="index-scope">
+                <div className="index-group-head">
+                  <p className="preferences-label">{t('preferences.index.scope')}</p>
+                  <p className="preferences-hint">
+                    {t('preferences.index.scopeHint')}
+                    <span className="preferences-hint__count">
+                      {t('preferences.index.indexed', { n: scannedFiles.toLocaleString() })}
+                    </span>
+                  </p>
+                </div>
+
+                <div
+                  className="index-scope__options"
+                  role="radiogroup"
+                  aria-label={t('preferences.index.scope')}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scopeKind === 'home'}
+                    className={`index-scope__card${scopeKind === 'home' ? ' is-on' : ''}`}
+                    onClick={handleSelectHomeScope}
+                  >
+                    <span className="index-scope__title">
+                      {t('preferences.index.scopeHomeTitle')}
+                      <span className="index-badge">{t('preferences.index.scopeHomeBadge')}</span>
+                    </span>
+                    <span className="index-scope__desc">
+                      {t('preferences.index.scopeHomeDesc')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scopeKind === 'custom'}
+                    className={`index-scope__card${scopeKind === 'custom' ? ' is-on' : ''}`}
+                    onClick={() => void handlePickWatchRoot()}
+                  >
+                    <span className="index-scope__title">
+                      {t('preferences.index.scopeCustomTitle')}
+                    </span>
+                    <span className="index-scope__desc">
+                      {t('preferences.index.scopeCustomDesc')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={scopeKind === 'disk'}
+                    className={`index-scope__card${scopeKind === 'disk' ? ' is-on' : ''}`}
+                    onClick={handleSelectDiskScope}
+                  >
+                    <span className="index-scope__title">
+                      {t('preferences.index.scopeDiskTitle')}
+                      <span className="index-badge">{t('preferences.index.scopeDiskBadge')}</span>
+                    </span>
+                    <span className="index-scope__desc">
+                      {t('preferences.index.scopeDiskDesc')}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="index-scope__path">
+                  <p className="preferences-label index-scope__path-label">
+                    {t('preferences.index.currentPath')}
+                  </p>
+                  <div className="preferences-field-row">
+                    <input
+                      className="preferences-field preferences-field--path"
+                      type="text"
+                      value={watchRootInput}
+                      onChange={(event) => setWatchRootInput(event.target.value)}
+                      aria-label={t('preferences.index.currentPath')}
+                      spellCheck={false}
+                    />
+                    <button
+                      type="button"
+                      className="preferences-pick"
+                      onClick={() => void handlePickWatchRoot()}
+                    >
+                      {t('preferences.index.chooseFolder')}
+                    </button>
+                  </div>
+                  {watchRootErrorMessage ? (
+                    <p className="preferences-hint preferences-hint--error">
+                      {t(watchRootErrorMessage)}
+                    </p>
+                  ) : null}
+                  {pathPickError ? (
+                    <p className="preferences-hint preferences-hint--error">{pathPickError}</p>
+                  ) : null}
+                  {scopeConflicts.length > 0 ? (
+                    <div className="index-conflict" role="alert">
+                      <p className="index-conflict__title">
+                        {t('preferences.index.conflictTitle')}
+                      </p>
+                      {scopeConflicts.map((item) => (
+                        <p key={item.path} className="index-conflict__line">
+                          {t('preferences.index.conflictBody', { path: item.path })}
+                        </p>
+                      ))}
+                      <p className="index-conflict__hint">
+                        {t('preferences.index.conflictHint')}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="index-folders">
+                  <p className="preferences-label index-folders__title">
+                    {t('preferences.index.foldersTitle')}
+                  </p>
+
+                  <div className="preferences-row">
+                    <div className="preferences-row__details">
+                      <p className="preferences-label">
+                        {t('preferences.index.librarySkipTitle')}
+                        <span className="index-badge">
+                          {t('preferences.index.librarySkipBadge')}
+                        </span>
+                      </p>
+                      <p className="preferences-hint">
+                        {t('preferences.index.librarySkipHint')}
+                      </p>
+                      {!libraryWithinScope ? (
+                        <p className="preferences-hint index-hint--inactive">
+                          {t('preferences.index.librarySkipUnavailable')}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="preferences-control">
+                      <OnOffChoice
+                        name={t('preferences.index.librarySkipName')}
+                        value={librarySkipped}
+                        onChange={handleLibrarySkippedChange}
+                        disabled={!libraryWithinScope}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="preferences-row">
+                    <div className="preferences-row__details">
+                      <p className="preferences-label">{t('preferences.index.chatFiles')}</p>
+                      <p className="preferences-hint">
+                        {t('preferences.index.chatHint1')}
+                        {t('preferences.index.chatHint2')}
+                      </p>
+                      {!homeWithinScope ? (
+                        <p className="preferences-hint index-hint--inactive">
+                          {t('preferences.index.chatDisabledHint')}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="preferences-control">
+                      <OnOffChoice
+                        name={t('preferences.index.chatFiles')}
+                        value={chatIndexed}
+                        onChange={setChatIndexed}
+                        disabled={!homeWithinScope}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="preferences-row preferences-row--stack">
+                    <div className="preferences-row__details">
+                      <p className="preferences-label">{t('preferences.index.excluded')}</p>
+                      <p className="preferences-hint">{t('preferences.index.excludedHint')}</p>
+                    </div>
+                    <div className="preferences-control">
+                      {excludedPathStatuses.length > 0 ? (
+                        <ul
+                          className="index-path-list"
+                          aria-label={t('preferences.index.excluded')}
+                        >
+                          {excludedPathStatuses.map((item, index) => (
+                            <li
+                              key={`${item.path}-${index}`}
+                              className={`index-path-item${
+                                item.status === 'outside' ? ' is-outside' : ''
+                              }${item.status === 'conflict' ? ' is-conflict' : ''}`}
+                            >
+                              <span
+                                className="index-path-item__path"
+                                title={
+                                  item.status === 'outside'
+                                    ? t('preferences.index.outsideScopeHint')
+                                    : item.path
+                                }
+                              >
+                                {item.path}
+                              </span>
+                              {item.status === 'outside' ? (
+                                <span className="index-path-item__tag">
+                                  {t('preferences.index.outsideScope')}
+                                </span>
+                              ) : null}
+                              {item.status === 'conflict' ? (
+                                <span className="index-path-item__tag index-path-item__tag--error">
+                                  {t('preferences.index.conflictTag')}
+                                </span>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="index-path-item__remove"
+                                aria-label={t('preferences.index.removePath', {
+                                  path: item.path,
+                                })}
+                                onClick={() => handleRemoveIgnorePath(item.path)}
+                              >
+                                ×
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="preferences-hint index-path-empty">
+                          {t('preferences.index.excludedEmpty')}
+                        </p>
+                      )}
+
+                      <div className="blocked-tools index-path-tools">
+                        <button
+                          type="button"
+                          className="preferences-pick"
+                          onClick={() => void handlePickIgnorePaths()}
+                        >
+                          {t('preferences.index.addFolder')}
+                        </button>
+                        {ignorePickError ? (
+                          <span className="preferences-hint preferences-hint--error">
+                            {ignorePickError}
+                          </span>
+                        ) : null}
+                      </div>
+                      {ignorePathsErrorMessage ? (
+                        <p className="preferences-hint preferences-hint--error">
+                          {t(ignorePathsErrorMessage)}
+                        </p>
+                      ) : null}
+
+                      <details className="blocked-details index-manual-edit">
+                        <summary>{t('preferences.index.manualEdit')}</summary>
+                        <p className="preferences-hint">
+                          {t('preferences.index.manualEditHint')}
+                        </p>
+                        <textarea
+                          className="preferences-field preferences-textarea"
+                          value={ignorePathsInput}
+                          onChange={(event) => setIgnorePathsInput(event.target.value)}
+                          onKeyDown={handleIgnorePathsKeyDown}
+                          aria-label={t('ignorePaths.label')}
+                          spellCheck={false}
+                        />
+                      </details>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="index-blocked">
+                <div className="preferences-row preferences-row--stack">
+                  <div className="preferences-row__details">
+                    <p className="preferences-label">{t('preferences.index.blocked')}</p>
+                    <p className="preferences-hint">{t('preferences.index.blockedHint')}</p>
+                  </div>
+
+                  <details className="blocked-details index-fixed">
+                    <summary>{t('preferences.index.fixedTitle')}</summary>
+                    <p className="preferences-hint">{t('preferences.index.fixedHint')}</p>
+                    <div className="blocked-groups index-fixed__groups">
+                      {BLOCKED_GROUPS.map((group) => (
+                        <div className="blocked-group" key={group.id}>
+                          <div className="blocked-group__head">
+                            <span className="blocked-group__label">{t(group.labelKey)}</span>
+                            <span className="blocked-group__hint">{t(group.hintKey)}</span>
+                          </div>
+                          <div className="blocked-group__chips">
+                            {group.suffixes.map((suffix) => (
+                              <span
+                                key={suffix}
+                                className="blocked-chip is-locked"
+                                title={t('preferences.index.fixedRule')}
+                              >
+                                .{suffix}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="blocked-group">
+                        <div className="blocked-group__head">
+                          <span className="blocked-group__label">
+                            {t('preferences.index.groupChat')}
+                          </span>
+                          <span className="blocked-group__hint">
+                            {t('preferences.index.groupChatHint')}
+                          </span>
+                        </div>
+                        <div className="blocked-group__chips">
+                          {CHAT_SCOPED_SUFFIXES.map((suffix) => (
+                            <span
+                              key={suffix}
+                              className="blocked-chip is-locked"
+                              title={t('preferences.index.fixedRule')}
+                            >
+                              .{suffix}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {SKIP_DIR_GROUPS.map((group) => (
+                        <div className="blocked-group" key={group.id}>
+                          <div className="blocked-group__head">
+                            <span className="blocked-group__label">
+                              {t('preferences.index.groupDir', { name: t(group.labelKey) })}
+                            </span>
+                            <span className="blocked-group__hint">{t(group.hintKey)}</span>
+                          </div>
+                          <div className="blocked-group__chips">
+                            {group.dirs.map((dir) => (
+                              <span
+                                key={dir}
+                                className="blocked-chip is-locked"
+                                title={t('preferences.index.dirRule')}
+                              >
+                                {dir}/
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="blocked-group">
+                        <div className="blocked-group__head">
+                          <span className="blocked-group__label">
+                            {t('preferences.index.groupByName')}
+                          </span>
+                          <span className="blocked-group__hint">
+                            {t('preferences.index.groupByNameHint')}
+                          </span>
+                        </div>
+                        <ul className="blocked-rules">
+                          {MACHINE_NAME_RULES.map((rule) => (
+                            <li key={rule.id}>
+                              <b>{t(rule.labelKey)}</b>
+                              {t('preferences.colon')}
+                              {t(rule.detailKey)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <p className="blocked-note">{t(CHAT_SCOPED_NOTE_KEY)}</p>
+                  </details>
+
+                  <div className="index-extra">
+                    <p className="preferences-label">{t('preferences.index.extraTitle')}</p>
+                    <p className="preferences-hint">{t('preferences.index.extraHint')}</p>
+                    {blockedDraft.length > 0 ? (
+                      <div className="blocked-group__chips index-extra__chips">
+                        {blockedDraft.map((suffix) => (
+                          <button
+                            key={suffix}
+                            type="button"
+                            className="blocked-chip is-on index-extra__chip"
+                            aria-label={t('preferences.index.removeExtra', { suffix })}
+                            title={t('preferences.index.unblockClick')}
+                            onClick={() =>
+                              setBlockedDraft((prev) => removeBlockedSuffix(prev, suffix))
+                            }
+                          >
+                            .{suffix}
+                            <span className="index-extra__remove" aria-hidden="true">
+                              ×
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="preferences-hint index-extra__empty">
+                        {t('preferences.index.extraEmpty')}
+                      </p>
+                    )}
+                    <div className="blocked-tools">
+                      <input
+                        className="preferences-field blocked-tools__input"
+                        type="text"
+                        value={customSuffix}
+                        placeholder={t('preferences.index.suffixPlaceholder')}
+                        aria-label={t('preferences.index.suffixLabel')}
+                        spellCheck={false}
+                        onChange={(event) => {
+                          setCustomSuffix(event.target.value);
+                          setSuffixError(null);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            handleAddSuffix();
+                          }
+                        }}
+                      />
+                      <button type="button" className="preferences-link" onClick={handleAddSuffix}>
+                        {t('preferences.index.add')}
+                      </button>
+                      <span className="blocked-tools__count">
+                        {t('preferences.index.extraCount', { n: blockedDraft.length })}
+                      </span>
+                    </div>
+                    {suffixError ? (
+                      <p className="preferences-hint preferences-hint--error">{suffixError}</p>
+                    ) : null}
+                  </div>
+
+                  <p className="blocked-note">{t('preferences.index.blockedNote')}</p>
                 </div>
               </div>
             </section>
