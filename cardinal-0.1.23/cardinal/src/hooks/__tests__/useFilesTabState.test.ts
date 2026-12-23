@@ -134,6 +134,34 @@ describe('useFilesTabState', () => {
     expect(queueSearch).not.toHaveBeenCalled();
   });
 
+  it('clears files query and event filter on active tab', () => {
+    const { result } = renderFilesTabState();
+
+    act(() => {
+      result.current.onQueryClear();
+    });
+    expect(queueSearch).toHaveBeenCalledWith('', {
+      immediate: undefined,
+      onSearchCommitted: handleInputChange,
+    });
+
+    queueSearch.mockClear();
+
+    act(() => {
+      result.current.onTabChange('events');
+    });
+    act(() => {
+      result.current.onQueryChange({
+        target: { value: 'event-path' },
+      } as ChangeEvent<HTMLInputElement>);
+    });
+    act(() => {
+      result.current.onQueryClear();
+    });
+    expect(result.current.eventFilterQuery).toBe('');
+    expect(queueSearch).not.toHaveBeenCalled();
+  });
+
   it('handles Enter and history navigation keys on files tab', () => {
     const { result } = renderFilesTabState();
 

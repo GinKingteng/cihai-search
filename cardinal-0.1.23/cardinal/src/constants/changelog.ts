@@ -7,6 +7,7 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: '1.0.3', date: '2026-12-23', time: '18:20' },
   { version: '0.1.0-beta.13', date: '2026-12-21', time: '09:00' },
   { version: '0.1.0-beta.11', date: '2026-12-19', time: '09:00' },
   { version: '0.1.0-beta.10', date: '2026-12-19', time: '12:00' },

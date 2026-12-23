@@ -1,5 +1,6 @@
 {
   "search": {
+    "clear": "Clear input",
     "placeholder": {
       "files": "Search by file name, extension, or path",
       "events": "Filter events by file name or path"
@@ -669,6 +670,17 @@
   },
   "changelog": [
     {
+      "status": "One-click clear in the search box",
+      "groups": [
+        {
+          "title": "Added",
+          "items": [
+            "The search box now shows a clear button when it contains text; click it to clear the current keyword while keeping focus in the box"
+          ]
+        }
+      ]
+    },
+    {
       "status": "Simpler anonymous usage statistics copy",
       "groups": [
         {
@@ -682,6 +694,33 @@
           "title": "Fixed",
           "items": [
             "About page and local-data notes now use concise wording"
+          ]
+        }
+      ]
+    },
+    {
+      "status": "Complete English UI, update check fixes and anonymous usage statistics",
+      "groups": [
+        {
+          "title": "New",
+          "items": [
+            "Anonymous usage statistics send the app version, platform/architecture, OS version, UI language, time zone offset, a random install ID, and open/exit events with session duration to understand how versions and features are used.",
+            "Added an anonymous usage statistics note in Settings; the update check shows the release date and notes for new versions",
+            "All interface text is localized in English (filter sidebar, folder tree, status bar, exclude popover, error messages, changelog, etc.); switching languages takes effect immediately and is remembered"
+          ]
+        },
+        {
+          "title": "Improved",
+          "items": [
+            "“Get Updates” and the download link on the About page now both point to the Cihai page on the Qingtengfang website (with channel parameter c=cihai)",
+            "The update check now requests only the official version manifest, with no extra statistics request; failures show human-readable messages"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Several Chinese strings remaining in English mode, and window title / About page author name not localized",
+            "A potential crash from conditionally calling a Hook when toggling preferences"
           ]
         }
       ]

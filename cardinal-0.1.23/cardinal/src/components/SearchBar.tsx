@@ -7,6 +7,7 @@ type SearchBarProps = {
   placeholder: string;
   value: string;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onClear: () => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   caseSensitive: boolean;
   onToggleCaseSensitive: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -21,6 +22,7 @@ export function SearchBar({
   placeholder,
   value,
   onChange,
+  onClear,
   onKeyDown,
   caseSensitive,
   onToggleCaseSensitive,
@@ -62,6 +64,29 @@ export function SearchBar({
           onFocus={onFocus}
           onBlur={onBlur}
         />
+        {value ? (
+          <button
+            type="button"
+            className="search-clear"
+            title={t('search.clear')}
+            aria-label={t('search.clear')}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              onClear();
+              const input = (inputRef as React.RefObject<HTMLInputElement | null>)?.current;
+              if (input) input.focus();
+            }}
+          >
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path
+                d="M4 4l8 8M12 4l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        ) : null}
         <label className={`search-option${caseSensitive ? ' is-on' : ''}`} title={caseSensitiveTooltip}>
           <input
             type="checkbox"

@@ -151,6 +151,7 @@ function App() {
     onTabChange,
     searchInputValue,
     onQueryChange,
+    onQueryClear,
     onSearchInputKeyDown,
     submitFilesQuery,
   } = useFilesTabState({
@@ -483,6 +484,7 @@ function App() {
           placeholder={searchPlaceholder}
           value={searchInputValue}
           onChange={onQueryChange}
+          onClear={onQueryClear}
           onKeyDown={onSearchInputKeyDown}
           caseSensitive={caseSensitive}
           onToggleCaseSensitive={onToggleCaseSensitive}

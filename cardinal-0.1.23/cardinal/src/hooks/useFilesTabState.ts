@@ -25,6 +25,7 @@ type UseFilesTabStateResult = {
   setEventFilterQuery: (value: string) => void;
   searchInputValue: string;
   onQueryChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onQueryClear: () => void;
   onSearchInputKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   submitFilesQuery: (query: string, options?: { immediate?: boolean }) => void;
 };
@@ -120,6 +121,14 @@ export function useFilesTabState({
     [activeTab, setEventFilterQuery, submitFilesQuery],
   );
 
+  const onQueryClear = useCallback(() => {
+    if (activeTab === 'events') {
+      setEventFilterQuery('');
+      return;
+    }
+    submitFilesQuery('');
+  }, [activeTab, setEventFilterQuery, submitFilesQuery]);
+
   const onTabChange = useCallback(
     (nextTab: StatusTabKey) => {
       setActiveTab(nextTab);
@@ -151,6 +160,7 @@ export function useFilesTabState({
     setEventFilterQuery,
     searchInputValue,
     onQueryChange,
+    onQueryClear,
     onSearchInputKeyDown,
     submitFilesQuery,
   };
