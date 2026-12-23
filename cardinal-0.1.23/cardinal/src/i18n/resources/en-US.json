@@ -693,6 +693,17 @@
   },
   "changelog": [
     {
+      "status": "Excluded folders list scrolls inside its card",
+      "groups": [
+        {
+          "title": "Improved",
+          "items": [
+            "The \"Folders to skip\" list now scrolls inside a height-limited card instead of stretching the settings page, with an excluded count shown next to the title"
+          ]
+        }
+      ]
+    },
+    {
       "status": "Clearer index scope settings",
       "groups": [
         {

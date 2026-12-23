@@ -5674,9 +5674,33 @@ button:active:not(:disabled) {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-height: 208px;
   margin: 0;
-  padding: 0;
+  padding: 2px 6px 2px 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 134, 160, 0.45) transparent;
+}
+
+.index-path-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.index-path-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.index-path-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: rgba(120, 134, 160, 0.45);
+}
+
+.index-path-list::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(120, 134, 160, 0.7);
 }
 
 .index-path-item {

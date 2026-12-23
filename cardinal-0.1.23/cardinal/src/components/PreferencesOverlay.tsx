@@ -855,7 +855,12 @@ export function PreferencesOverlay({
 
                   <div className="preferences-row preferences-row--stack">
                     <div className="preferences-row__details">
-                      <p className="preferences-label">{t('preferences.index.excluded')}</p>
+                      <p className="preferences-label">
+                        {t('preferences.index.excluded')}
+                        {excludedPathStatuses.length > 0 ? (
+                          <span className="index-badge">{excludedPathStatuses.length}</span>
+                        ) : null}
+                      </p>
                       <p className="preferences-hint">{t('preferences.index.excludedHint')}</p>
                     </div>
                     <div className="preferences-control">
