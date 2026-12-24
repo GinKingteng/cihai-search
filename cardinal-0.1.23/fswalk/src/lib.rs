@@ -247,6 +247,36 @@ fn is_chat_root(root: &Path) -> bool {
     CHAT_ROOT_HINTS.iter().any(|hint| lower.contains(hint))
 }
 
+/// 跨平台的路径归一化（小写 + 正斜杠），主要给 Windows 的聊天缓存目录判断用。
+fn lower_slash_path(path: &Path) -> String {
+    let normalized = path.to_string_lossy().replace('\\', "/").to_lowercase();
+    let trimmed = normalized.trim_end_matches('/');
+    if trimmed.is_empty() {
+        "/".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// `path` 是否等于 `prefix` 或位于其下。Windows 下盘符与目录名不区分大小写，
+/// 且用 `/` 或 `\` 拼接都要能匹配；其他平台沿用 std 的前缀比较。
+fn path_starts_with(path: &Path, prefix: &Path) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let p = lower_slash_path(path);
+        let r = lower_slash_path(prefix);
+        if r == "/" {
+            p.starts_with('/')
+        } else {
+            p == r || p.starts_with(&format!("{r}/"))
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        path.starts_with(prefix)
+    }
+}
+
 /// 用户在忽略清单里要求关掉聊天放行
 fn chat_disabled(ignore_directories: &[PathBuf]) -> bool {
     ignore_directories
@@ -286,17 +316,42 @@ fn allow_roots() -> &'static [PathBuf] {
             return custom
                 .split(separator)
                 .filter(|item| !item.is_empty())
-                .map(|item| PathBuf::from(item.replace('~', &home)))
+                .map(|item| {
+                    if item == "~" {
+                        PathBuf::from(&home)
+                    } else if let Some(rest) =
+                        item.strip_prefix("~/").or_else(|| item.strip_prefix("~\\"))
+                    {
+                        PathBuf::from(&home).join(rest)
+                    } else {
+                        PathBuf::from(item)
+                    }
+                })
                 .collect();
         }
         let Some(home) = home_dir_path() else {
             return Vec::new();
         };
-        DEFAULT_ALLOW_RELATIVE
+        let mut roots: Vec<PathBuf> = DEFAULT_ALLOW_RELATIVE
             .iter()
             .filter(|item| !item.contains('*'))
             .map(|item| home.join(item))
-            .collect()
+            .collect();
+        // Windows 的「文档」可能被 OneDrive 接管，聊天文件会落在 OneDrive\Documents
+        // 或中文显示名 OneDrive\文档 下；把这些目录也加进放行清单（只补已存在的）。
+        #[cfg(target_os = "windows")]
+        if let Some(onedrive) = std::env::var_os("OneDrive") {
+            let one = PathBuf::from(onedrive);
+            for docs in [one.join("Documents"), one.join("文档")] {
+                for item in DEFAULT_ALLOW_RELATIVE {
+                    let candidate = docs.join(item.trim_start_matches("Documents/"));
+                    if !roots.iter().any(|root| root == &candidate) {
+                        roots.push(candidate);
+                    }
+                }
+            }
+        }
+        roots
     })
 }
 
@@ -308,9 +363,11 @@ pub fn is_ancestor_of_allowed(dir: &Path, ignore_directories: &[PathBuf]) -> boo
         return allow_roots()
             .iter()
             .filter(|allowed| !is_chat_root(allowed))
-            .any(|allowed| allowed.starts_with(dir));
+            .any(|allowed| path_starts_with(allowed, dir));
     }
-    allow_roots().iter().any(|allowed| allowed.starts_with(dir))
+    allow_roots()
+        .iter()
+        .any(|allowed| path_starts_with(allowed, dir))
 }
 
 /// 聊天容器内仍然要挡掉的机器产物：
@@ -368,20 +425,24 @@ fn is_always_allowed(path: &Path, ignore_directories: &[PathBuf]) -> bool {
     if chat_disabled(ignore_directories) {
         let only_others = allow_roots()
             .iter()
-            .find(|allowed| path.starts_with(allowed))
+            .find(|allowed| path_starts_with(path, allowed))
             .map(|root| !is_chat_root(root))
             .unwrap_or(false);
         if !only_others {
             return false;
         }
-    } else if !allow_roots().iter().any(|allowed| path.starts_with(allowed)) {
+    } else if !allow_roots()
+        .iter()
+        .any(|allowed| path_starts_with(path, allowed))
+    {
         return false;
     }
-    let lower = path.to_string_lossy().to_lowercase();
-    // 聊天工具的缓存子目录仍然不进索引；字体等其他白名单目录整棵放行
+    // 聊天工具的缓存子目录仍然不进索引；字体等其他白名单目录整棵放行。
+    // Windows 路径是反斜杠，先统一成正斜杠 + 小写再判断，否则 /cache/ 等规则永不命中。
+    let lower = format!("{}/", lower_slash_path(path));
     if allow_roots()
         .iter()
-        .any(|root| is_chat_root(root) && path.starts_with(root))
+        .any(|root| is_chat_root(root) && path_starts_with(path, root))
     {
         return !CHAT_CACHE_SEGMENTS
             .iter()
@@ -425,8 +486,11 @@ pub fn should_ignore_path(path: &Path, ignore_directories: &[PathBuf]) -> bool {
         }
         let lower = name.to_lowercase();
         let user_blocked = user_blocked_suffixes(ignore_directories);
-        if SKIP_SUFFIXES.iter().any(|suffix| lower.ends_with(suffix))
-            || user_blocked.iter().any(|suffix| lower.ends_with(suffix.as_str()))
+        // 后缀规则只针对文件；目录名同样可能以 .d / .tmp 结尾（config.d、conf.d 等），
+        // 不能因为后缀规则把整棵真实目录排除。目录由上面的 SKIP_SEGMENTS 单独控制。
+        if !looks_like_a_dir
+            && (SKIP_SUFFIXES.iter().any(|suffix| lower.ends_with(suffix))
+                || user_blocked.iter().any(|suffix| lower.ends_with(suffix.as_str())))
         {
             return true;
         }
@@ -447,7 +511,7 @@ pub fn should_ignore_path(path: &Path, ignore_directories: &[PathBuf]) -> bool {
     // ③ 用户配置的排除路径（前缀匹配）
     if ignore_directories
         .iter()
-        .any(|ignore| path.starts_with(ignore))
+        .any(|ignore| path_starts_with(path, ignore))
     {
         return true;
     }
@@ -1408,6 +1472,25 @@ mod ignore_rules_tests {
         assert!(!ignored("/Users/me/Desktop/2024010112304567.pdf", &[]));
         assert!(!ignored("/Users/me/Desktop/0061fb5a0103478e2e2655d39820b32_合同.pdf", &[]));
         assert!(!ignored("/Users/me/Desktop/预算-2024.xlsx", &[]));
+    }
+
+    #[test]
+    fn windows_chat_cache_paths_are_normalized() {
+        let win = super::lower_slash_path(Path::new(
+            r"C:\Users\Me\Documents\xwechat_files\wxid_1\cache\2026-01\img.jpg",
+        ));
+        assert!(win.contains("/cache/"));
+        let attach = format!(
+            "{}/",
+            super::lower_slash_path(Path::new(r"C:\Users\Me\Documents\WeChat Files\wxid_1\Attach\abc"))
+        );
+        assert!(attach.contains("/attach/"));
+        let user_file = format!(
+            "{}/",
+            super::lower_slash_path(Path::new(r"C:\Users\Me\Documents\xwechat_files\wxid_1\msg\file\合同.pdf"))
+        );
+        assert!(!user_file.contains("/cache/"));
+        assert!(!user_file.contains("/attach/"));
     }
 
     #[test]

@@ -327,8 +327,8 @@
       "fixedSuffixError": "This type is already always skipped by the app; no need to add it again.",
       "blockedNote": "Note: the rules above only affect search; they never delete or move files.",
       "indexed": "{{n}} files indexed",
-      "scopeDiskTitleWin": "The whole computer",
-      "scopeDiskDescWin": "Covers all local drives and also indexes AppData; system folders and caches are still skipped. Many files mean a slower first index.",
+      "scopeDiskTitleWin": "The system drive",
+      "scopeDiskDescWin": "Indexes the root of the current system drive (for example C:/). For another drive, choose Custom directory and enter its path (for example D:/). System folders, AppData and caches still follow the exclude list; a large drive takes longer on the first index.",
       "scopeHomeDescWin": "Indexes everyday files in Documents, Desktop, Downloads, Pictures and more; skips AppData, system folders and caches automatically.",
       "appDataSkipTitle": "Skip AppData application data",
       "appDataSkipHint": "Keeps application data, caches and settings out of the index for faster searches. This is the same entry as ~/AppData in the excluded list below."
@@ -711,7 +711,18 @@
           "items": [
             "Windows 10 / 11 (64-bit) is now supported, with the same search, filters, index scope, chat files, tray, global shortcuts and settings as macOS; Windows requires the WebView2 Runtime",
             "Windows excludes system folders and AppData by default, while chat files are let in per-app for WeChat, QQ, WeCom, Feishu and DingTalk",
-            "Reveal in Explorer from the context menu; default global shortcut is Ctrl+Space"
+            "Reveal in Explorer from the context menu; default global shortcut is Ctrl+Alt+Space (falls back to Ctrl+Shift+Space and remembers it if taken), editable in Settings"
+          ]
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            "Windows: fixed “Entire disk” not starting the index and the folder-tree root filter returning no results",
+            "Windows: chat files now filter cache, database and encrypted attachment folders correctly so chat noise stays out of results",
+            "Windows: chat files and excluded paths now match correctly when Documents is under OneDrive or drive/path letter case differs",
+            "Windows: fixed in: / folder-tree navigation failing to find folders under a drive root, and clicking the root in the path bar doing nothing",
+            "Windows: folders whose names end with a filtered suffix such as .d or .tmp (for example config.d) are no longer excluded by the file-suffix rules",
+            "Windows: the About page now reports the actual Windows version instead of unknown"
           ]
         }
       ]

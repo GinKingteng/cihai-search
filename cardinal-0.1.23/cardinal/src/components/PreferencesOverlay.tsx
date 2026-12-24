@@ -506,7 +506,10 @@ export function PreferencesOverlay({
   };
 
   const handleSelectDiskScope = (): void => {
-    setWatchRootInput('/');
+    // Windows 没有统一的 `/` 根目录；整盘索引从系统盘根开始（如 C:/）。
+    // 其他盘（D:/ 等）通过自定义目录填写或选择。
+    const driveMatch = homePath?.match(/^[A-Za-z]:/) || watchRootInput.trim().match(/^[A-Za-z]:/);
+    setWatchRootInput(isWindowsPlatform() ? `${driveMatch?.[0] ?? 'C:'}/` : '/');
     setIgnorePathsInput(
       parsedIgnorePaths.filter((line) => !isSameScopePath(line, SKIPPED_APP_DATA_PATH, homePath)).join('\n'),
     );

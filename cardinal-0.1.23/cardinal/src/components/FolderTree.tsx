@@ -4,6 +4,8 @@ import { listSubdirectories, type SubdirEntry } from '../utils/folderTree';
 
 type FolderTreeProps = {
   rootName: string;
+  /** 目录树根的路径；macOS 是 `/`，Windows 是系统盘根（如 `C:/`）。 */
+  rootPath?: string;
   scopedPath: string;
   onSelect: (path: string) => void;
   onCollapse: () => void;
@@ -32,8 +34,9 @@ function TreeNode({
   isRoot = false,
 }: TreeNodeProps): React.JSX.Element {
   const { t } = useTranslation();
+  const dirPrefix = path.endsWith('/') ? path : `${path}/`;
   const shouldAutoExpand =
-    Boolean(autoExpandPath) && autoExpandPath!.startsWith(path === '/' ? '/' : `${path}/`);
+    Boolean(autoExpandPath) && autoExpandPath!.startsWith(dirPrefix);
   const [expanded, setExpanded] = useState<boolean>(isRoot || shouldAutoExpand);
   const [children, setChildren] = useState<SubdirEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -160,6 +163,7 @@ function TreeNode({
 // 文件夹树面板：根是启动磁盘（访达里的 Macintosh HD），一层层展开
 export function FolderTree({
   rootName,
+  rootPath = '/',
   scopedPath,
   onSelect,
   onCollapse,
@@ -219,7 +223,7 @@ export function FolderTree({
 
       <TreeNode
         name={rootName}
-        path="/"
+        path={rootPath}
         depth={0}
         scopedPath={scopedPath}
         onSelect={onSelect}

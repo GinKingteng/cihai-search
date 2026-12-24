@@ -23,7 +23,7 @@ export const normalizeScopePath = (input: string, home?: string | null): string 
     if (homeClean) {
       if (value === '~') {
         value = homeClean;
-      } else if (value.startsWith('~/')) {
+      } else if (value.startsWith('~/') || value.startsWith('~\\')) {
         value = `${homeClean}/${value.slice(2)}`;
       }
     }

@@ -6,7 +6,9 @@ import { isWindowsPlatform } from './platform';
 // 全局唤起快捷键：默认 ⌘Space，用户可以在「设置 → 快捷键」里改成别的。
 // 之所以要能改：⌘Space 是系统 Spotlight 的默认键，用户很可能不想为了这个工具
 // 去关掉 Spotlight；也可能被别的软件先占了。注册失败不算致命错误，但要如实告诉用户。
-export const DEFAULT_SHORTCUT = isWindowsPlatform() ? 'Control+Space' : 'Command+Space';
+export const DEFAULT_SHORTCUT = isWindowsPlatform()
+  ? 'Control+Alt+Space'
+  : 'Command+Space';
 export const FALLBACK_SHORTCUT = isWindowsPlatform()
   ? 'Control+Shift+Space'
   : 'Command+Shift+Space';
@@ -96,7 +98,10 @@ export async function initializeGlobalShortcuts(): Promise<void> {
     console.warn(`[shortcut] ${wanted} 注册失败：`, result.error);
     if (wanted !== FALLBACK_SHORTCUT) {
       const fallback = await registerQuickLaunch(FALLBACK_SHORTCUT);
-      if (!fallback.ok) {
+      if (fallback.ok) {
+        // 记住真正生效的备用键，设置页和下次启动就不会再显示/尝试失效的默认键。
+        saveConfiguredShortcut(FALLBACK_SHORTCUT);
+      } else {
         console.warn(`[shortcut] ${FALLBACK_SHORTCUT} 也注册失败：`, fallback.error);
       }
     }

@@ -1,5 +1,6 @@
 import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { isWindowsPlatform } from './utils/platform';
+import { isRootPath } from './utils/path';
 import type { ChangeEvent, CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import './App.css';
 import './focus.css';
@@ -618,7 +619,7 @@ function App() {
           {folderMode ? (
             <FolderPathBar
               scopedPath={typeFilters.state.advanced.inPath}
-              onChange={(path) => typeFilters.setAdvanced({ inPath: path === '/' ? '' : path })}
+              onChange={(path) => typeFilters.setAdvanced({ inPath: isRootPath(path) ? '' : path })}
               onExit={() => {
                 setFolderMode(false);
                 typeFilters.setAdvanced({ inPath: '' });
@@ -661,10 +662,11 @@ function App() {
             ) : (
               <FolderTree
                 rootName={volumeName}
+                rootPath={isWindowsPlatform() ? `${volumeName.replace(/:.*$/, '') || 'C'}:/` : '/'}
                 scopedPath={typeFilters.state.advanced.inPath}
                 onSelect={(path) => {
                   reportUsageAction('folder_open', { source: 'tree' });
-                  typeFilters.setAdvanced({ inPath: path === '/' ? '' : path });
+                  typeFilters.setAdvanced({ inPath: isRootPath(path) ? '' : path });
                 }}
                 onCollapse={() => setFolderPaneCollapsed(true)}
                 favorites={favorites}

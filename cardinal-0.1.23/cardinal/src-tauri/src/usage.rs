@@ -1178,6 +1178,18 @@ fn endpoint() -> String {
         .unwrap_or_else(|| DEFAULT_ENDPOINT.to_string())
 }
 
+fn parse_windows_version(output: &str) -> Option<String> {
+    output
+        .split_whitespace()
+        .map(|token| token.trim_matches(|c: char| !c.is_ascii_digit() && c != '.'))
+        .find(|token| {
+            token.contains('.')
+                && token.starts_with(|c: char| c.is_ascii_digit())
+                && token.chars().all(|c| c.is_ascii_digit() || c == '.')
+        })
+        .map(str::to_string)
+}
+
 fn detect_os_version(platform: &str) -> String {
     if platform == "macos" {
         if let Ok(output) = std::process::Command::new("sw_vers")
@@ -1191,6 +1203,17 @@ fn detect_os_version(platform: &str) -> String {
             }
         }
     }
+    #[cfg(target_os = "windows")]
+    if platform == "windows" {
+        if let Ok(output) = std::process::Command::new("cmd").args(["/C", "ver"]).output()
+            && output.status.success()
+            && let Some(version) =
+                parse_windows_version(&String::from_utf8_lossy(&output.stdout))
+        {
+            return version;
+        }
+    }
+    let _ = parse_windows_version;
     "unknown".to_string()
 }
 
@@ -1612,6 +1635,19 @@ mod tests {
             assert!(event["t"].as_i64().unwrap() > 0);
         }
         assert_eq!(events[1]["reason"], "open");
+    }
+
+    #[test]
+    fn windows_version_parser_handles_localized_ver_output() {
+        assert_eq!(
+            parse_windows_version("Microsoft Windows [Version 10.0.22631.4890]"),
+            Some("10.0.22631.4890".to_string())
+        );
+        assert_eq!(
+            parse_windows_version("Microsoft Windows [版本 10.0.19045.5371]"),
+            Some("10.0.19045.5371".to_string())
+        );
+        assert_eq!(parse_windows_version(""), None);
     }
 
     #[test]

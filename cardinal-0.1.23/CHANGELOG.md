@@ -1,5 +1,11 @@
 # Changelog
 
+## 磁海拾贝 1.0.6 — 2026-12-25
+- 新增 Windows 版支持（Windows 10/11 64 位，需 WebView2 运行时），界面、功能与操作对齐 macOS。
+- Windows 版修复：整块磁盘索引启动、目录树根筛选、聊天缓存过滤、OneDrive 与路径大小写匹配。
+- Windows 版修复：`in:` 路径筛选/文件夹树定位在盘符根下失效、路径栏根目录点击、目录名以 `.d`/`.tmp` 等后缀结尾被误排除、关于页 Windows 版本号识别。
+
+
 ## 0.1.23 — 2026-03-25
 - Reduce power consumption by expanding the default ignored paths to cover more macOS cache, log, metadata, and runtime directories.
 - Further reduce background work by making the filesystem event watcher honor ignored paths.

@@ -12,7 +12,6 @@ dist/
 *.dmg
 
 # 本地缓存与中间文件
-cardinal-0.1.23/search-cache/
 cardinal-0.1.23/.attic/
 __pycache__/
 *.pyc
