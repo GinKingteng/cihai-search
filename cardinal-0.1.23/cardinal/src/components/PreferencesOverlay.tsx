@@ -51,6 +51,8 @@ import {
   APP_VERSION,
 } from '../constants/appInfo';
 
+// 青藤坊官网入口（关于页固定展示）；渠道参数 c 用于来源归因
+const OFFICIAL_SITE_URL = 'https://www.jianqingteng.com/qingtengfang/?c=cihai';
 
 // 二选一控件：比开关更容易看清当前状态
 const OnOffChoice = ({
@@ -1236,6 +1238,23 @@ export function PreferencesOverlay({
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.author')}</span>
                     <span className="about-row__value">{t('preferences.about.authorName', { author: APP_AUTHOR })}</span>
+                  </div>
+                  <div className="about-row">
+                    <span className="about-row__label">{t('preferences.about.officialSite')}</span>
+                    <span className="about-row__value">
+                      <a
+                        className="about-update__link about-site-link"
+                        href={OFFICIAL_SITE_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl(OFFICIAL_SITE_URL);
+                        }}
+                      >
+                        {t('preferences.about.officialSiteLink')}
+                      </a>
+                    </span>
                   </div>
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.upstream')}</span>

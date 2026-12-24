@@ -5086,6 +5086,11 @@ button:active:not(:disabled) {
   cursor: pointer;
 }
 
+.about-site-link {
+  margin-left: 0;
+  font-weight: 550;
+}
+
 .about-update__date {
   display: inline-block;
   margin-left: 8px;

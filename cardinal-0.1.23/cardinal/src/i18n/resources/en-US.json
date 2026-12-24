@@ -223,6 +223,8 @@
       "license": "License",
       "requirements": "Requirements",
       "dataLocation": "Data location",
+      "officialSite": "Official site",
+      "officialSiteLink": "Vineyard official site",
       "update": "Updates",
       "feedback": "Feedback",
       "dataHint": "The index and settings stay on this Mac: {{dir}}. The app includes anonymous usage statistics to understand how versions and features are used.",

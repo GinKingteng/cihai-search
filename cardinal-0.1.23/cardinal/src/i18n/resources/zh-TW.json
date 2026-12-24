@@ -219,6 +219,8 @@
       "license": "开源协议",
       "requirements": "运行要求",
       "dataLocation": "数据位置",
+      "officialSite": "官網",
+      "officialSiteLink": "青藤坊官網",
       "update": "更新",
       "feedback": "问题反馈",
       "dataHint": "索引与配置存在本机：{{dir}}。应用内含匿名使用统计，用于了解版本与功能的使用情况。",

@@ -591,6 +591,17 @@ describe('PreferencesOverlay', () => {
     fetchSpy.mockRestore();
   });
 
+  it('关于页提供带渠道号的青藤坊官网链接', async () => {
+    const openUrlMock = vi.mocked(openUrl);
+    openUrlMock.mockReset();
+    render(<PreferencesOverlay {...baseProps} />);
+    fireEvent.click(screen.getByRole('button', { name: '关于' }));
+    const link = screen.getByRole('link', { name: '青藤坊官网' });
+    expect(link).toHaveAttribute('href', 'https://www.jianqingteng.com/qingtengfang/?c=cihai');
+    fireEvent.click(link);
+    await waitFor(() => expect(openUrlMock).toHaveBeenCalledWith('https://www.jianqingteng.com/qingtengfang/?c=cihai'));
+  });
+
   it('检查更新已是最新时显示当前版本，网络失败显示可读提示', async () => {
     const { unmount } = render(<PreferencesOverlay {...baseProps} />);
     fireEvent.click(screen.getByRole('button', { name: '关于' }));
