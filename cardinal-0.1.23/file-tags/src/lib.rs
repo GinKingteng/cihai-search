@@ -4,6 +4,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
 };
+#[cfg(unix)]
 use xattr::get;
 
 const USER_TAG_XATTR: &str = "com.apple.metadata:_kMDItemUserTags";
@@ -15,6 +16,13 @@ pub fn search_tags_using_mdfind(
     tags: Vec<String>,
     case_insensitive: bool,
 ) -> io::Result<Vec<PathBuf>> {
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (tags, case_insensitive);
+        return Ok(Vec::new());
+    }
+    #[cfg(target_os = "macos")]
+    {
     if tags.is_empty() {
         return Ok(Vec::new());
     }
@@ -43,6 +51,7 @@ pub fn search_tags_using_mdfind(
     let paths = stdout.lines().map(PathBuf::from).collect();
 
     Ok(paths)
+    }
 }
 
 fn tag_has_spotlight_forbidden_chars(tag: &str) -> Option<char> {
@@ -52,11 +61,19 @@ fn tag_has_spotlight_forbidden_chars(tag: &str) -> Option<char> {
 /// Reads Finder-style user tags from an on-disk item.
 /// Returns `None` if cancellation or filesystem errors occur.
 pub fn read_tags_from_path(path: &Path, case_insensitive: bool) -> Option<Vec<String>> {
+    #[cfg(unix)]
+    {
     let raw = match get(path, USER_TAG_XATTR) {
         Ok(Some(data)) => data,
         Ok(None) | Err(_) => Vec::new(),
     };
     Some(parse_tags(&raw, case_insensitive))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (path, case_insensitive);
+        Some(Vec::new())
+    }
 }
 
 pub fn parse_tags(raw: &[u8], case_insensitive: bool) -> Vec<String> {

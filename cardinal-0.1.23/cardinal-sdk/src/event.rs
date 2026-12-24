@@ -1,9 +1,9 @@
 use crate::{EventFlag, FSEventStreamEventId, ScanType};
-use std::{
-    ffi::{CStr, OsStr},
-    os::unix::ffi::OsStrExt,
-    path::{Path, PathBuf},
-};
+#[cfg(target_os = "macos")]
+use std::ffi::{CStr, OsStr};
+#[cfg(target_os = "macos")]
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
 pub struct FsEvent {
@@ -15,6 +15,7 @@ pub struct FsEvent {
     pub id: FSEventStreamEventId,
 }
 
+#[cfg(target_os = "macos")]
 impl FsEvent {
     pub(crate) unsafe fn from_raw(path: *const i8, flag: u32, id: u64) -> Self {
         let path = unsafe { CStr::from_ptr(path) };
@@ -24,6 +25,9 @@ impl FsEvent {
         FsEvent { path, flag, id }
     }
 
+}
+
+impl FsEvent {
     pub fn should_rescan(&self, root: &Path) -> bool {
         match self.flag.scan_type() {
             ScanType::ReScan => true,

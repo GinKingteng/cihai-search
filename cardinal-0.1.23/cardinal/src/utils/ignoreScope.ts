@@ -8,6 +8,8 @@
  */
 
 /** 忽略清单里形如 #blk: / #chat:off 的内部指令行，不是路径。 */
+import { isWindowsPlatform } from './platform';
+
 export const isIgnoreMarkerLine = (line: string): boolean => line.trim().startsWith('#');
 
 /** 归一化到可比较形式：展开 ~、合并重复斜杠、去掉末尾斜杠（根目录除外）。 */
@@ -17,7 +19,7 @@ export const normalizeScopePath = (input: string, home?: string | null): string 
     return '';
   }
   if (home) {
-    const homeClean = home.trim().replace(/\/+$/, '');
+    const homeClean = home.trim().replace(/\\/g, '/').replace(/\/+$/, '');
     if (homeClean) {
       if (value === '~') {
         value = homeClean;
@@ -26,9 +28,12 @@ export const normalizeScopePath = (input: string, home?: string | null): string 
       }
     }
   }
-  value = value.replace(/\/{2,}/g, '/');
+  value = value.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
   if (value.length > 1) {
     value = value.replace(/\/+$/, '');
+  }
+  if (isWindowsPlatform() && /^[A-Za-z]:/.test(value)) {
+    value = value.slice(0, 2).toLowerCase() + value.slice(2);
   }
   return value;
 };
@@ -37,7 +42,8 @@ export const normalizeScopePath = (input: string, home?: string | null): string 
 export const isSameScopePath = (left: string, right: string, home?: string | null): boolean => {
   const a = normalizeScopePath(left, home);
   const b = normalizeScopePath(right, home);
-  return a.length > 0 && a === b;
+  if (a.length === 0 || b.length === 0) return false;
+  return isWindowsPlatform() ? a.toLowerCase() === b.toLowerCase() : a === b;
 };
 
 /** child 是否等于 parent 或位于 parent 之下。 */
@@ -57,7 +63,12 @@ export const isPathInsideScope = (
   if (p === '/') {
     return c.startsWith('/') || c === '~' || c.startsWith('~/');
   }
-  return c.startsWith(`${p}/`);
+  if (/^[A-Za-z]:$/.test(p)) {
+    return c.toLowerCase().startsWith(`${p.toLowerCase()}/`);
+  }
+  const pCmp = isWindowsPlatform() ? p.toLowerCase() : p;
+  const cCmp = isWindowsPlatform() ? c.toLowerCase() : c;
+  return cCmp.startsWith(`${pCmp}/`);
 };
 
 export type SearchScopeKind = 'home' | 'disk' | 'custom';
@@ -71,7 +82,7 @@ export const getSearchScopeKind = (
   if (!root) {
     return 'custom';
   }
-  if (root === '/') {
+  if (root === '/' || /^[A-Za-z]:$/.test(root)) {
     return 'disk';
   }
   if (root === '~') {
@@ -92,7 +103,7 @@ export const scopeIncludesHome = (watchRoot: string, home?: string | null): bool
   if (!root) {
     return false;
   }
-  if (root === '/' || root === '~') {
+  if (root === '/' || root === '~' || /^[A-Za-z]:$/.test(root)) {
     return true;
   }
   if (home) {
@@ -117,18 +128,19 @@ export const scopeIncludesLibrary = (watchRoot: string, home?: string | null): b
   if (root === '/' || root === '~') {
     return true;
   }
-  const library = normalizeScopePath('~/Library', home);
-  if (library === '~/Library') {
+  const skipRel = isWindowsPlatform() ? '~/AppData' : '~/Library';
+  const library = normalizeScopePath(skipRel, home);
+  if (library === skipRel) {
     // 拿不到主目录时只能按 ~ 相对写法比较
-    if (root === '~/Library') {
+    if (root === skipRel) {
       return true;
     }
     if (!root.startsWith('~/')) {
       return false;
     }
     return (
-      isPathInsideScope(root, '~/Library', home) ||
-      isPathInsideScope('~/Library', root, home)
+      isPathInsideScope(root, skipRel, home) ||
+      isPathInsideScope(skipRel, root, home)
     );
   }
   return (

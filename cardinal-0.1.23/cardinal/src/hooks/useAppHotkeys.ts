@@ -11,6 +11,7 @@ import { useStableEvent } from './useStableEvent';
 import { notify } from '../lib/toast';
 import { reportUsageAction } from '../lib/usage';
 import i18n from '../i18n/config';
+import { isPrimaryModifier, isWindowsPlatform } from '../utils/platform';
 
 type MoveSelectionOptions = {
   extend?: boolean;
@@ -69,7 +70,7 @@ export function useAppHotkeys({
       selectedPaths.forEach((path) => {
         void invoke('open_in_finder', { path });
       });
-      notify(i18n.t('toast.opened'));
+      notify(i18n.t(isWindowsPlatform() ? 'toast.openedWin' : 'toast.opened'));
       return true;
     }
 
@@ -144,7 +145,7 @@ export function useAppHotkeys({
     const handleKeyDown = (event: KeyboardEvent) => {
       const { activeTab: currentTab } = keyboardStateRef.current;
 
-      if (event.metaKey && handleMetaShortcut(event, currentTab)) {
+      if (isPrimaryModifier(event) && handleMetaShortcut(event, currentTab)) {
         return;
       }
 

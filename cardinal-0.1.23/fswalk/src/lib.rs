@@ -5,7 +5,6 @@ use std::{
     fs::{self, Metadata},
     io::{Error, ErrorKind},
     num::NonZeroU64,
-    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, AtomicUsize, Ordering},
     time::UNIX_EPOCH,
@@ -36,7 +35,7 @@ impl From<Metadata> for NodeMetadata {
 impl NodeMetadata {
     fn new(metadata: &Metadata) -> Self {
         let r#type = metadata.file_type().into();
-        let size = metadata.size();
+        let size = metadata.len();
         let ctime = metadata
             .created()
             .ok()
@@ -103,6 +102,7 @@ const SKIP_SEGMENTS: &[&str] = &[
     // ③ 工具与版本库的点目录：明确列举，不用「点开头一律跳过」——
     //    用户也会用点开头命名自己的目录（如 .功能拆解），一刀切会误伤真实文件。
     ".git", ".svn", ".hg", ".Trash", ".Trashes", ".Spotlight-V100", ".fseventsd",
+    "$RECYCLE.BIN", "System Volume Information",
     ".TemporaryItems", ".DocumentRevisions-V100", ".cargo", ".rustup", ".npm", ".yarn",
     ".pnpm-store", ".cache", ".local", ".dotnet", ".gradle", ".m2", ".conda", ".pyenv",
     ".nvm", ".workbuddy", ".dsh", ".next", ".nuxt", ".turbo", ".idea",
@@ -199,6 +199,7 @@ const SKIP_SUFFIXES: &[&str] = &[
 /// 这些目录即使落在被忽略的父目录里也要索引：它们是「人产生的数据」。
 /// 聊天工具（微信/QQ/企业微信/飞书/钉钉）默认放行——用户要搜的是聊天里收到的文件、图片、视频。
 /// 可在忽略清单里写 `#chat:off` 关掉聊天放行；也可用 CARDINAL_ALLOW_PATHS（冒号分隔）整体覆盖。
+#[cfg(not(target_os = "windows"))]
 const DEFAULT_ALLOW_RELATIVE: &[&str] = &[
     "Library/Containers/com.tencent.xinWeChat",
     "Library/Containers/com.tencent.qq",
@@ -212,6 +213,16 @@ const DEFAULT_ALLOW_RELATIVE: &[&str] = &[
     "Library/Fonts",
 ];
 
+#[cfg(target_os = "windows")]
+const DEFAULT_ALLOW_RELATIVE: &[&str] = &[
+    "Documents/WeChat Files",
+    "Documents/xwechat_files",
+    "Documents/Tencent Files",
+    "Documents/WXWork",
+    "Documents/DingTalk Files",
+    "Documents/Lark",
+];
+
 /// 聊天工具的标识：命中的白名单目录按「聊天容器」的规则处理（挡数据库、缩略图、缓存）
 const CHAT_ROOT_HINTS: &[&str] = &[
     "com.tencent.xinwechat",
@@ -219,6 +230,12 @@ const CHAT_ROOT_HINTS: &[&str] = &[
     "com.tencent.weworkmac",
     "com.bytedance.lark",
     "com.alibaba.dingtalkmac",
+    "wechat files",
+    "xwechat_files",
+    "tencent files",
+    "wxwork",
+    "dingtalk files",
+    "lark",
 ];
 
 /// 关掉聊天放行的标记（写在忽略清单里，与 `#blk:` 同一套约定）
@@ -238,25 +255,48 @@ fn chat_disabled(ignore_directories: &[PathBuf]) -> bool {
 }
 
 /// 白名单根目录只解析一次：每个路径都读环境变量 + 分配 Vec 会把遍历拖死。
+fn home_dir_path() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("USERPROFILE")
+            .or_else(|| {
+                let drive = std::env::var_os("HOMEDRIVE")?;
+                let path = std::env::var_os("HOMEPATH")?;
+                Some(format!("{}{}", drive.to_string_lossy(), path.to_string_lossy()).into())
+            })
+            .map(PathBuf::from)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        std::env::var_os("HOME").map(PathBuf::from)
+    }
+}
+
 fn allow_roots() -> &'static [PathBuf] {
     static ROOTS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
     ROOTS.get_or_init(|| {
-    if let Ok(custom) = std::env::var("CARDINAL_ALLOW_PATHS") {
-        let home = std::env::var("HOME").unwrap_or_default();
-        return custom
-            .split(':')
-            .filter(|item| !item.is_empty())
-            .map(|item| PathBuf::from(item.replace('~', &home)))
-            .collect();
-    }
-    let Ok(home) = std::env::var("HOME") else {
-        return Vec::new();
-    };
-    DEFAULT_ALLOW_RELATIVE
-        .iter()
-        .filter(|item| !item.contains('*'))
-        .map(|item| PathBuf::from(format!("{home}/{item}")))
-        .collect()
+        if let Ok(custom) = std::env::var("CARDINAL_ALLOW_PATHS") {
+            let home = home_dir_path()
+                .map(|h| h.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            #[cfg(target_os = "windows")]
+            let separator = ';';
+            #[cfg(not(target_os = "windows"))]
+            let separator = ':';
+            return custom
+                .split(separator)
+                .filter(|item| !item.is_empty())
+                .map(|item| PathBuf::from(item.replace('~', &home)))
+                .collect();
+        }
+        let Some(home) = home_dir_path() else {
+            return Vec::new();
+        };
+        DEFAULT_ALLOW_RELATIVE
+            .iter()
+            .filter(|item| !item.contains('*'))
+            .map(|item| home.join(item))
+            .collect()
     })
 }
 

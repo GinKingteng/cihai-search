@@ -420,6 +420,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tracing",
  "tracing-subscriber",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -432,6 +433,7 @@ dependencies = [
  "libc",
  "objc2-core-foundation",
  "objc2-core-services",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1221,6 +1223,8 @@ dependencies = [
  "objc2-foundation",
  "objc2-image-io",
  "objc2-quick-look-thumbnailing",
+ "png",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -54,7 +54,7 @@ export function FolderPathBar({
               onClick={() => onChange(crumb.path)}
               title={crumb.path}
             >
-              {crumb.path === '/' ? <DriveGlyph /> : <FolderGlyph />}
+              {crumb.path === '/' || /^[A-Za-z]:\/$/.test(crumb.path) ? <DriveGlyph /> : <FolderGlyph />}
               <span className="fpb__name">{crumb.label}</span>
             </button>
           </span>

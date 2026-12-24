@@ -70,7 +70,8 @@
     "copyFilenames": "复制文件名",
     "copyPath": "复制路径",
     "copyPaths": "复制路径",
-    "resetColumnWidths": "重置列宽"
+    "resetColumnWidths": "重置列宽",
+    "revealInFinderWin": "在资源管理器中显示"
   },
   "statusBar": {
     "tabs": {
@@ -250,7 +251,8 @@
         "rateLimited": "请求过于频繁，请稍后再试。",
         "network": "网络连接失败，请检查网络后重试。",
         "parse": "更新信息无法解析，请稍后再试。"
-      }
+      },
+      "requirementsTextWin": "Windows 10 / 11（64 位）· 需要安装 WebView2 运行时"
     },
     "keys": {
       "global": "全局唤起窗口",
@@ -323,7 +325,12 @@
       "suffixError": "只填后缀字母，例如 bak 或 .db-wal",
       "fixedSuffixError": "该类型已由应用固定跳过，无需重复添加。",
       "blockedNote": "图例：以上规则只影响搜索，不会删除或移动文件。",
-      "indexed": "当前已索引 {{n}} 个文件"
+      "indexed": "当前已索引 {{n}} 个文件",
+      "scopeDiskTitleWin": "整台电脑",
+      "scopeDiskDescWin": "范围扩到所有本地磁盘，并会索引 AppData 应用数据，系统目录和缓存仍跳过；文件多，首次索引慢。",
+      "scopeHomeDescWin": "索引文稿、桌面、下载、图片等日常文件；自动跳过 AppData、系统目录和缓存。",
+      "appDataSkipTitle": "跳过 AppData 应用数据",
+      "appDataSkipHint": "应用数据、缓存与配置不进索引，日常找文件更快；与下方排除清单中的 ~/AppData 是同一项。"
     },
     "usage": {
       "label": "匿名使用统计",
@@ -376,7 +383,8 @@
     "copyFile": "复制文件",
     "copyPath": "复制路径",
     "toggleSettings": "打开 / 关闭设置",
-    "space": "空格"
+    "space": "空格",
+    "revealWin": "在资源管理器中显示"
   },
   "toast": {
     "copied": "已复制",
@@ -384,7 +392,8 @@
     "saved": "已保存",
     "resetDone": "已恢复默认设置",
     "opened": "已在访达中显示",
-    "indexStarted": "开始重建索引"
+    "indexStarted": "开始重建索引",
+    "openedWin": "已在资源管理器中显示"
   },
   "typeFilterBar": {
     "showSidebar": "筛选",
@@ -693,6 +702,19 @@
     "chatScopedNote": "聊天记录数据库（.db）、加密图片与语音块（.dat/.silk）、同步索引（.idx/.sync）在聊天目录里屏蔽；收到的文件、图片、视频保留原扩展名，照样能搜到。"
   },
   "changelog": [
+    {
+      "status": "新增 Windows 版支持",
+      "groups": [
+        {
+          "title": "新增",
+          "items": [
+            "支持 Windows 10 / 11（64 位），搜索、筛选、索引范围、聊天文件、系统托盘、全局快捷键与设置页与 macOS 版保持一致；Windows 版需要安装 WebView2 运行时",
+            "Windows 上默认排除系统目录与 AppData，聊天文件按微信、QQ、企业微信、飞书、钉钉各自目录单独放行",
+            "右键「在资源管理器中显示」；全局快捷键默认 Ctrl+Space"
+          ]
+        }
+      ]
+    },
     {
       "status": "已排除文件夹列表改为卡片内滚动",
       "groups": [

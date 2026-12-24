@@ -12,18 +12,23 @@ use anyhow::{Result, anyhow};
 use base64::{Engine as _, engine::general_purpose};
 use camino::{Utf8Path as Path, Utf8PathBuf as PathBuf};
 use crossbeam_channel::{Receiver, Sender, bounded};
+#[cfg(target_os = "macos")]
 use objc2::{
     rc::{Retained, autoreleasepool},
     runtime::ProtocolObject,
 };
+#[cfg(target_os = "macos")]
 use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting};
+#[cfg(target_os = "macos")]
 use objc2_foundation::{NSArray, NSString, NSURL};
 use parking_lot::Mutex;
 use search_cache::{SearchOptions, SearchOutcome, SearchResultNode, SlabIndex, SlabNodeMetadata};
 use search_cancel::CancellationToken;
 use serde::{Deserialize, Serialize};
 use std::{cell::LazyCell, process::Command};
-use tauri::{ActivationPolicy, AppHandle, Manager, State};
+#[cfg(target_os = "macos")]
+use tauri::ActivationPolicy;
+use tauri::{AppHandle, Manager, State};
 use tracing::{error, info, warn};
 
 #[derive(Debug, Clone)]
@@ -148,17 +153,41 @@ impl SearchState {
 /// Expands a leading `~` component using the current `HOME` directory and rejects
 /// non-absolute paths (including relative paths and unsupported `~user` forms).
 /// Returns `Some` absolute path string when valid, otherwise `None`.
+fn home_dir_string() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("USERPROFILE")
+            .map(|h| h.to_string_lossy().into_owned())
+            .or_else(|| {
+                let drive = std::env::var_os("HOMEDRIVE")?;
+                let path = std::env::var_os("HOMEPATH")?;
+                Some(format!(
+                    "{}{}",
+                    drive.to_string_lossy(),
+                    path.to_string_lossy()
+                ))
+            })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        std::env::var_os("HOME").map(|h| h.to_string_lossy().into_owned())
+    }
+}
+
 fn normalize_path_input(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
     }
 
-    let path = Path::new(trimmed);
+    let normalized_input = if cfg!(target_os = "windows") {
+        trimmed.replace('/', "\\")
+    } else {
+        trimmed.to_string()
+    };
+    let path = Path::new(&normalized_input);
     let mut expanded = PathBuf::new();
-    let home = LazyCell::new(|| {
-        std::env::var_os("HOME").and_then(|h| h.to_string_lossy().into_owned().into())
-    });
+    let home = LazyCell::new(|| home_dir_string().and_then(|h| h.into()));
 
     for (index, component) in path.into_iter().enumerate() {
         if index == 0 && component == "~" {
@@ -169,11 +198,13 @@ fn normalize_path_input(raw: &str) -> Option<String> {
     }
 
     let resolved = expanded.into_string();
-    if resolved.starts_with('/') {
-        Some(resolved)
-    } else {
-        None
+    if Path::new(&resolved).is_absolute() {
+        #[cfg(target_os = "windows")]
+        return Some(resolved.replace('\\', "/"));
+        #[cfg(not(target_os = "windows"))]
+        return Some(resolved);
     }
+    None
 }
 
 pub(crate) fn normalize_watch_config(
@@ -414,14 +445,22 @@ pub fn set_watch_config(
 
 #[tauri::command]
 pub async fn open_in_finder(path: String) {
-    if let Err(e) = Command::new("open").arg("-R").arg(&path).spawn() {
-        error!("Failed to reveal path in Finder: {e}");
+    #[cfg(target_os = "macos")]
+    let result = Command::new("open").arg("-R").arg(&path).spawn();
+    #[cfg(not(target_os = "macos"))]
+    let result = Command::new("explorer").arg(format!("/select,{}", path)).spawn();
+    if let Err(e) = result {
+        error!("Failed to reveal path: {e}");
     }
 }
 
 #[tauri::command]
 pub async fn open_path(path: String) {
-    if let Err(e) = Command::new("open").arg(&path).spawn() {
+    #[cfg(target_os = "macos")]
+    let result = Command::new("open").arg(&path).spawn();
+    #[cfg(not(target_os = "macos"))]
+    let result = Command::new("cmd").args(["/C", "start", ""]).arg(&path).spawn();
+    if let Err(e) = result {
         error!("Failed to open path: {e}");
     }
 }
@@ -443,14 +482,22 @@ pub async fn hide_main_window(app: AppHandle) {
 
 #[tauri::command]
 pub async fn open_full_disk_access_settings(app: AppHandle) {
-    // 窗口层级是 AppKit 状态，只能主线程改，否则会触发 NSWMWindowCoordinator 的断言直接崩。
-    let handle = app.clone();
-    if let Err(error) = app.run_on_main_thread(move || {
-        if let Some(window) = handle.get_webview_window("main") {
-            crate::window_controls::open_full_disk_access_settings(&window);
+    #[cfg(target_os = "macos")]
+    {
+        // 窗口层级是 AppKit 状态，只能主线程改，否则会触发 NSWMWindowCoordinator 的断言直接崩。
+        let handle = app.clone();
+        if let Err(error) = app.run_on_main_thread(move || {
+            if let Some(window) = handle.get_webview_window("main") {
+                crate::window_controls::open_full_disk_access_settings(&window);
+            }
+        }) {
+            error!("Failed to open System Settings: {error:?}");
         }
-    }) {
-        error!("Failed to open System Settings: {error:?}");
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        warn!("Open full disk access settings is a macOS-only command");
     }
 }
 
@@ -466,19 +513,26 @@ pub async fn toggle_main_window(app: AppHandle) {
 
 #[tauri::command]
 pub async fn set_tray_activation_policy(app: AppHandle, enabled: bool) {
-    let app_handle = app.clone();
-    if let Err(e) = app.run_on_main_thread(move || {
-        let policy = if enabled {
-            ActivationPolicy::Accessory
-        } else {
-            ActivationPolicy::Regular
-        };
-        if let Err(e) = app_handle.set_activation_policy(policy) {
-            error!("Failed to set activation policy: {e:?}");
+    #[cfg(target_os = "macos")]
+    {
+        let app_handle = app.clone();
+        if let Err(e) = app.run_on_main_thread(move || {
+            let policy = if enabled {
+                ActivationPolicy::Accessory
+            } else {
+                ActivationPolicy::Regular
+            };
+            if let Err(e) = app_handle.set_activation_policy(policy) {
+                error!("Failed to set activation policy: {e:?}");
+            }
+            activate_main_window_impl(&app_handle);
+        }) {
+            error!("Failed to dispatch activation policy update: {e:?}");
         }
-        activate_main_window_impl(&app_handle);
-    }) {
-        error!("Failed to dispatch activation policy update: {e:?}");
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, enabled);
     }
 }
 
@@ -494,16 +548,23 @@ pub struct SubdirEntry {
 /// /Volumes 下通常有一个指向 / 的同名链接，用它取名；找不到就退回 Macintosh HD。
 #[tauri::command]
 pub fn volume_name() -> String {
-    if let Ok(entries) = std::fs::read_dir("/Volumes") {
-        for entry in entries.flatten() {
-            if let Ok(target) = entry.path().canonicalize()
-                && target == std::path::Path::new("/")
-            {
-                return entry.file_name().to_string_lossy().to_string();
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(entries) = std::fs::read_dir("/Volumes") {
+            for entry in entries.flatten() {
+                if let Ok(target) = entry.path().canonicalize()
+                    && target == std::path::Path::new("/")
+                {
+                    return entry.file_name().to_string_lossy().to_string();
+                }
             }
         }
+        "Macintosh HD".to_string()
     }
-    "Macintosh HD".to_string()
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string())
+    }
 }
 
 #[tauri::command]
@@ -525,7 +586,7 @@ pub async fn list_subdirectories(path: String) -> Result<Vec<SubdirEntry>, Strin
         }
         dirs.push(SubdirEntry {
             name,
-            path: entry.path().to_string_lossy().to_string(),
+            path: entry.path().to_string_lossy().replace('\\', "/"),
         });
     }
     dirs.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
@@ -543,6 +604,7 @@ pub async fn copy_files_to_clipboard(paths: Vec<String>) {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn copy_files_to_clipboard_impl(paths: Vec<String>) -> Result<()> {
     autoreleasepool(|_| unsafe {
         let pasteboard = NSPasteboard::generalPasteboard();
@@ -571,6 +633,78 @@ fn copy_files_to_clipboard_impl(paths: Vec<String>) -> Result<()> {
             Err(anyhow!("NSPasteboard.writeObjects failed"))
         }
     })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn copy_files_to_clipboard_impl(paths: Vec<String>) -> Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::{
+            Foundation::{GlobalFree, HANDLE},
+            System::{
+                DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData},
+                Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock},
+                Ole::CF_HDROP,
+            },
+            UI::Shell::DROPFILES,
+        };
+
+        let mut wide_paths: Vec<u16> = Vec::new();
+        for path in &paths {
+            wide_paths.extend(std::path::Path::new(path).as_os_str().encode_wide());
+            wide_paths.push(0);
+        }
+        wide_paths.push(0);
+
+        let header_len = std::mem::size_of::<DROPFILES>();
+        let total_bytes = header_len + wide_paths.len() * std::mem::size_of::<u16>();
+        unsafe {
+            let hglobal = GlobalAlloc(GMEM_MOVEABLE, total_bytes);
+            if hglobal.is_null() {
+                return Err(anyhow!("GlobalAlloc failed"));
+            }
+            let data = GlobalLock(hglobal) as *mut u8;
+            if data.is_null() {
+                GlobalFree(hglobal);
+                return Err(anyhow!("GlobalLock failed"));
+            }
+            let dropfiles = data as *mut DROPFILES;
+            (*dropfiles).pFiles = header_len as u32;
+            (*dropfiles).pt.x = 0;
+            (*dropfiles).pt.y = 0;
+            (*dropfiles).fNC = 0;
+            (*dropfiles).fWide = 1;
+            std::ptr::copy_nonoverlapping(
+                wide_paths.as_ptr() as *const u8,
+                data.add(header_len),
+                wide_paths.len() * std::mem::size_of::<u16>(),
+            );
+            GlobalUnlock(hglobal);
+
+            if OpenClipboard(std::ptr::null_mut()) == 0 {
+                GlobalFree(hglobal);
+                return Err(anyhow!("OpenClipboard failed"));
+            }
+            let result = if EmptyClipboard() == 0 {
+                GlobalFree(hglobal);
+                Err(anyhow!("EmptyClipboard failed"))
+            } else if SetClipboardData(CF_HDROP as u32, hglobal as HANDLE).is_null() {
+                GlobalFree(hglobal);
+                Err(anyhow!("SetClipboardData failed"))
+            } else {
+                // The clipboard owns the memory after SetClipboardData succeeds.
+                Ok(())
+            };
+            CloseClipboard();
+            result
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = paths;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

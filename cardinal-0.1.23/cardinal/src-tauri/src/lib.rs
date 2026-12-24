@@ -1,6 +1,10 @@
 mod background;
 mod commands;
 mod lifecycle;
+#[cfg(target_os = "macos")]
+mod quicklook;
+#[cfg(not(target_os = "macos"))]
+#[path = "quicklook_windows.rs"]
 mod quicklook;
 mod search_activity;
 mod sort;
@@ -41,7 +45,10 @@ use window_controls::{activate_window, hide_window};
 
 static DB_PATH: OnceCell<PathBuf> = OnceCell::new();
 pub(crate) static LOGIC_START: OnceCell<Sender<LogicStartConfig>> = OnceCell::new();
+#[cfg(target_os = "macos")]
 pub(crate) const DEFAULT_SYSTEM_IGNORE_PATH: &str = "/System/Volumes/Data";
+#[cfg(not(target_os = "macos"))]
+pub(crate) const DEFAULT_SYSTEM_IGNORE_PATH: &str = "$RECYCLE.BIN";
 const FSE_LATENCY_SECS: f64 = 0.1;
 
 #[derive(Debug, Clone)]
@@ -83,8 +90,12 @@ pub fn run() -> Result<()> {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_drag::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .plugin(tauri_plugin_macos_permissions::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.plugin(tauri_plugin_macos_permissions::init());
+    }
+    builder = builder
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(move |window, event| {
@@ -239,6 +250,7 @@ pub fn run() -> Result<()> {
                     app_handle.exit(0);
                 }
             }
+            #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => {
                 // On macOS, clicking the Dock icon should bring the main window back even if the
                 // app still "has windows" but they are hidden.
@@ -261,8 +273,15 @@ fn run_logic_thread(
     channels: BackgroundLoopChannels,
     config: LogicStartConfig,
 ) {
+    let fallback_root = if cfg!(target_os = "windows") {
+        std::env::var("SystemDrive")
+            .map(|drive| format!("{drive}\\"))
+            .unwrap_or_else(|_| "C:\\".to_string())
+    } else {
+        "/".to_string()
+    };
     let Some((watch_root, ignore_paths)) =
-        normalize_watch_config(&config.watch_root, config.ignore_paths, Some("/"))
+        normalize_watch_config(&config.watch_root, config.ignore_paths, Some(&fallback_root))
     else {
         warn!("Invalid watch root in start config; skipping background startup");
         return;

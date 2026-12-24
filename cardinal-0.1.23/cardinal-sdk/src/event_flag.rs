@@ -2,30 +2,30 @@ use bitflags::bitflags;
 bitflags! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub struct EventFlag: u32 {
-        const None = objc2_core_services::kFSEventStreamEventFlagNone;
-        const MustScanSubDirs = objc2_core_services::kFSEventStreamEventFlagMustScanSubDirs;
-        const UserDropped = objc2_core_services::kFSEventStreamEventFlagUserDropped;
-        const KernelDropped = objc2_core_services::kFSEventStreamEventFlagKernelDropped;
-        const EventIdsWrapped = objc2_core_services::kFSEventStreamEventFlagEventIdsWrapped;
-        const HistoryDone = objc2_core_services::kFSEventStreamEventFlagHistoryDone;
-        const RootChanged = objc2_core_services::kFSEventStreamEventFlagRootChanged;
-        const Mount = objc2_core_services::kFSEventStreamEventFlagMount;
-        const Unmount = objc2_core_services::kFSEventStreamEventFlagUnmount;
-        const ItemCreated = objc2_core_services::kFSEventStreamEventFlagItemCreated;
-        const ItemRemoved = objc2_core_services::kFSEventStreamEventFlagItemRemoved;
-        const ItemInodeMetaMod = objc2_core_services::kFSEventStreamEventFlagItemInodeMetaMod;
-        const ItemRenamed = objc2_core_services::kFSEventStreamEventFlagItemRenamed;
-        const ItemModified = objc2_core_services::kFSEventStreamEventFlagItemModified;
-        const ItemFinderInfoMod = objc2_core_services::kFSEventStreamEventFlagItemFinderInfoMod;
-        const ItemChangeOwner = objc2_core_services::kFSEventStreamEventFlagItemChangeOwner;
-        const ItemXattrMod = objc2_core_services::kFSEventStreamEventFlagItemXattrMod;
-        const ItemIsFile = objc2_core_services::kFSEventStreamEventFlagItemIsFile;
-        const ItemIsDir = objc2_core_services::kFSEventStreamEventFlagItemIsDir;
-        const ItemIsSymlink = objc2_core_services::kFSEventStreamEventFlagItemIsSymlink;
-        const OwnEvent = objc2_core_services::kFSEventStreamEventFlagOwnEvent;
-        const IsHardlink = objc2_core_services::kFSEventStreamEventFlagItemIsHardlink;
-        const IsLastHardlink = objc2_core_services::kFSEventStreamEventFlagItemIsLastHardlink;
-        const Cloned = objc2_core_services::kFSEventStreamEventFlagItemCloned;
+        const None = 0;
+        const MustScanSubDirs = 0x1;
+        const UserDropped = 0x2;
+        const KernelDropped = 0x4;
+        const EventIdsWrapped = 0x8;
+        const HistoryDone = 0x10;
+        const RootChanged = 0x20;
+        const Mount = 0x40;
+        const Unmount = 0x80;
+        const ItemCreated = 0x100;
+        const ItemRemoved = 0x200;
+        const ItemInodeMetaMod = 0x400;
+        const ItemRenamed = 0x800;
+        const ItemModified = 0x1000;
+        const ItemFinderInfoMod = 0x2000;
+        const ItemChangeOwner = 0x4000;
+        const ItemXattrMod = 0x8000;
+        const ItemIsFile = 0x10000;
+        const ItemIsDir = 0x20000;
+        const ItemIsSymlink = 0x40000;
+        const OwnEvent = 0x80000;
+        const IsHardlink = 0x100000;
+        const IsLastHardlink = 0x200000;
+        const Cloned = 0x400000;
     }
 }
 

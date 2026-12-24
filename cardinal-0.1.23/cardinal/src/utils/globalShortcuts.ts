@@ -1,12 +1,15 @@
 import { invoke } from '@tauri-apps/api/core';
 import i18n from '../i18n/config';
 import { register, unregister } from '@tauri-apps/plugin-global-shortcut';
+import { isWindowsPlatform } from './platform';
 
 // 全局唤起快捷键：默认 ⌘Space，用户可以在「设置 → 快捷键」里改成别的。
 // 之所以要能改：⌘Space 是系统 Spotlight 的默认键，用户很可能不想为了这个工具
 // 去关掉 Spotlight；也可能被别的软件先占了。注册失败不算致命错误，但要如实告诉用户。
-export const DEFAULT_SHORTCUT = 'Command+Space';
-export const FALLBACK_SHORTCUT = 'Command+Shift+Space';
+export const DEFAULT_SHORTCUT = isWindowsPlatform() ? 'Control+Space' : 'Command+Space';
+export const FALLBACK_SHORTCUT = isWindowsPlatform()
+  ? 'Control+Shift+Space'
+  : 'Command+Shift+Space';
 const STORAGE_KEY = 'cardinal.quickLaunchShortcut';
 
 export function getConfiguredShortcut(): string {
@@ -173,6 +176,22 @@ export function eventToAccelerator(event: KeyboardEvent): string | null {
 
 /** 把组合键字符串显示成人看的样子：Command+Shift+Space -> ⌘⇧Space */
 export function formatAccelerator(accelerator: string): string {
+  if (isWindowsPlatform()) {
+    const winMap: Record<string, string> = {
+      Command: 'Win',
+      Cmd: 'Win',
+      Control: 'Ctrl',
+      Ctrl: 'Ctrl',
+      Alt: 'Alt',
+      Option: 'Alt',
+      Shift: 'Shift',
+      Space: i18n.t('shortcuts.space'),
+    };
+    return accelerator
+      .split('+')
+      .map((part) => winMap[part] ?? part)
+      .join('+');
+  }
   const map: Record<string, string> = {
     Command: '⌘',
     Cmd: '⌘',

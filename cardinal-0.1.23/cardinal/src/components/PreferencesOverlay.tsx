@@ -5,6 +5,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { homeDir as resolveHomeDir } from '@tauri-apps/api/path';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { getWatchRootValidation, isPathInputValid } from '../utils/watchRoot';
+import { isWindowsPlatform } from '../utils/platform';
+
+const SKIPPED_APP_DATA_PATH = isWindowsPlatform() ? '~/AppData' : '~/Library';
 import {
   classifyExcludedPaths,
   getSearchScopeKind,
@@ -136,15 +139,25 @@ const SECTIONS: Array<{ key: SectionKey; labelKey: string }> = [
   { key: 'about', labelKey: 'preferences.sections.about' },
 ];
 
-const SHORTCUTS: Array<[string, string]> = [
-  ['⌘F', 'shortcuts.focusSearch'],
-  ['Space', 'shortcuts.quickLook'],
-  ['⌘O', 'shortcuts.open'],
-  ['⌘R', 'shortcuts.reveal'],
-  ['⌘C', 'shortcuts.copyFile'],
-  ['⇧⌘C', 'shortcuts.copyPath'],
-  ['⌘,', 'shortcuts.toggleSettings'],
-];
+const SHORTCUTS: Array<[string, string]> = isWindowsPlatform()
+  ? [
+      ['Ctrl+F', 'shortcuts.focusSearch'],
+      ['Space', 'shortcuts.quickLook'],
+      ['Ctrl+O', 'shortcuts.open'],
+      ['Ctrl+R', 'shortcuts.revealWin'],
+      ['Ctrl+C', 'shortcuts.copyFile'],
+      ['Ctrl+Shift+C', 'shortcuts.copyPath'],
+      ['Ctrl+,', 'shortcuts.toggleSettings'],
+    ]
+  : [
+      ['⌘F', 'shortcuts.focusSearch'],
+      ['Space', 'shortcuts.quickLook'],
+      ['⌘O', 'shortcuts.open'],
+      ['⌘R', 'shortcuts.reveal'],
+      ['⌘C', 'shortcuts.copyFile'],
+      ['⇧⌘C', 'shortcuts.copyPath'],
+      ['⌘,', 'shortcuts.toggleSettings'],
+    ];
 
 // 设置是一整页：左边自己的导航，右边对应内容，不再盖住列表。
 export function PreferencesOverlay({
@@ -238,7 +251,7 @@ export function PreferencesOverlay({
     void resolveHomeDir()
       .then((value) => {
         if (!cancelled && typeof value === 'string' && value.trim().length > 0) {
-          setHomePath(value.trim());
+          setHomePath(value.trim().replace(/\\/g, '/'));
         }
       })
       .catch(() => {
@@ -369,7 +382,7 @@ export function PreferencesOverlay({
   );
 
   const librarySkipped = excludedDisplayPaths.some((line) =>
-    isSameScopePath(line, '~/Library', homePath),
+    isSameScopePath(line, SKIPPED_APP_DATA_PATH, homePath),
   );
 
   const ignorePathsErrorMessage = useMemo(() => {
@@ -421,8 +434,8 @@ export function PreferencesOverlay({
   };
 
   const handleLibrarySkippedChange = (skipped: boolean): void => {
-    const rest = parsedIgnorePaths.filter((line) => !isSameScopePath(line, '~/Library', homePath));
-    setIgnorePathsInput((skipped ? [...rest, '~/Library'] : rest).join('\n'));
+    const rest = parsedIgnorePaths.filter((line) => !isSameScopePath(line, SKIPPED_APP_DATA_PATH, homePath));
+    setIgnorePathsInput((skipped ? [...rest, SKIPPED_APP_DATA_PATH] : rest).join('\n'));
   };
 
   const dirty =
@@ -460,7 +473,7 @@ export function PreferencesOverlay({
     }
     setPathPickError(null);
     if (picked[0]) {
-      setWatchRootInput(picked[0]);
+      setWatchRootInput(picked[0].replace(/\\/g, '/'));
     }
   };
 
@@ -487,15 +500,15 @@ export function PreferencesOverlay({
   // （与「跳过 ~/Library」开关、下方路径清单是同一份 ignorePathsInput）。
   const handleSelectHomeScope = (): void => {
     setWatchRootInput('~');
-    if (!parsedIgnorePaths.some((line) => isSameScopePath(line, '~/Library', homePath))) {
-      setIgnorePathsInput([...parsedIgnorePaths, '~/Library'].join('\n'));
+    if (!parsedIgnorePaths.some((line) => isSameScopePath(line, SKIPPED_APP_DATA_PATH, homePath))) {
+      setIgnorePathsInput([...parsedIgnorePaths, SKIPPED_APP_DATA_PATH].join('\n'));
     }
   };
 
   const handleSelectDiskScope = (): void => {
     setWatchRootInput('/');
     setIgnorePathsInput(
-      parsedIgnorePaths.filter((line) => !isSameScopePath(line, '~/Library', homePath)).join('\n'),
+      parsedIgnorePaths.filter((line) => !isSameScopePath(line, SKIPPED_APP_DATA_PATH, homePath)).join('\n'),
     );
   };
 
@@ -720,7 +733,7 @@ export function PreferencesOverlay({
                       <span className="index-badge">{t('preferences.index.scopeHomeBadge')}</span>
                     </span>
                     <span className="index-scope__desc">
-                      {t('preferences.index.scopeHomeDesc')}
+                      {isWindowsPlatform() ? t('preferences.index.scopeHomeDescWin', { defaultValue: t('preferences.index.scopeHomeDesc') }) : t('preferences.index.scopeHomeDesc')}
                     </span>
                   </button>
                   <button
@@ -745,11 +758,11 @@ export function PreferencesOverlay({
                     onClick={handleSelectDiskScope}
                   >
                     <span className="index-scope__title">
-                      {t('preferences.index.scopeDiskTitle')}
+                      {isWindowsPlatform() ? t('preferences.index.scopeDiskTitleWin', { defaultValue: '整台电脑' }) : t('preferences.index.scopeDiskTitle')}
                       <span className="index-badge">{t('preferences.index.scopeDiskBadge')}</span>
                     </span>
                     <span className="index-scope__desc">
-                      {t('preferences.index.scopeDiskDesc')}
+                      {isWindowsPlatform() ? t('preferences.index.scopeDiskDescWin', { defaultValue: t('preferences.index.scopeDiskDesc') }) : t('preferences.index.scopeDiskDesc')}
                     </span>
                   </button>
                 </div>
@@ -808,13 +821,13 @@ export function PreferencesOverlay({
                   <div className="preferences-row">
                     <div className="preferences-row__details">
                       <p className="preferences-label">
-                        {t('preferences.index.librarySkipTitle')}
+                        {isWindowsPlatform() ? t('preferences.index.appDataSkipTitle', { defaultValue: '跳过 AppData 应用数据' }) : t('preferences.index.librarySkipTitle')}
                         <span className="index-badge">
                           {t('preferences.index.librarySkipBadge')}
                         </span>
                       </p>
                       <p className="preferences-hint">
-                        {t('preferences.index.librarySkipHint')}
+                        {isWindowsPlatform() ? t('preferences.index.appDataSkipHint', { defaultValue: '应用数据、缓存与配置不进索引，日常找文件更快；与下方排除清单中的 ~/AppData 是同一项。' }) : t('preferences.index.librarySkipHint')}
                       </p>
                       {!libraryWithinScope ? (
                         <p className="preferences-hint index-hint--inactive">
@@ -824,7 +837,7 @@ export function PreferencesOverlay({
                     </div>
                     <div className="preferences-control">
                       <OnOffChoice
-                        name={t('preferences.index.librarySkipName')}
+                        name={isWindowsPlatform() ? t('preferences.index.appDataSkipTitle', { defaultValue: '跳过 AppData 应用数据' }) : t('preferences.index.librarySkipName')}
                         value={librarySkipped}
                         onChange={handleLibrarySkippedChange}
                         disabled={!libraryWithinScope}
@@ -1271,7 +1284,7 @@ export function PreferencesOverlay({
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.requirements')}</span>
                     <span className="about-row__value">
-                      {t('preferences.about.requirementsText')}
+                      {t(isWindowsPlatform() ? 'preferences.about.requirementsTextWin' : 'preferences.about.requirementsText')}
                     </span>
                   </div>
                   <div className="about-row">

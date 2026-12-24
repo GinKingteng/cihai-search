@@ -70,7 +70,8 @@
     "copyFilenames": "Copy Filenames",
     "copyPath": "Copy Path",
     "copyPaths": "Copy Paths",
-    "resetColumnWidths": "Reset Column Widths"
+    "resetColumnWidths": "Reset Column Widths",
+    "revealInFinderWin": "Show in Explorer"
   },
   "statusBar": {
     "tabs": {
@@ -251,7 +252,8 @@
         "rateLimited": "Too many requests — please try again later.",
         "network": "Network error — check your connection and try again.",
         "parse": "Could not read the update manifest. Please try again later."
-      }
+      },
+      "requirementsTextWin": "Windows 10 / 11 (64-bit) · WebView2 Runtime required"
     },
     "keys": {
       "global": "Global shortcut",
@@ -324,7 +326,12 @@
       "suffixError": "Enter the suffix only, e.g. bak or .db-wal",
       "fixedSuffixError": "This type is already always skipped by the app; no need to add it again.",
       "blockedNote": "Note: the rules above only affect search; they never delete or move files.",
-      "indexed": "{{n}} files indexed"
+      "indexed": "{{n}} files indexed",
+      "scopeDiskTitleWin": "The whole computer",
+      "scopeDiskDescWin": "Covers all local drives and also indexes AppData; system folders and caches are still skipped. Many files mean a slower first index.",
+      "scopeHomeDescWin": "Indexes everyday files in Documents, Desktop, Downloads, Pictures and more; skips AppData, system folders and caches automatically.",
+      "appDataSkipTitle": "Skip AppData application data",
+      "appDataSkipHint": "Keeps application data, caches and settings out of the index for faster searches. This is the same entry as ~/AppData in the excluded list below."
     },
     "usage": {
       "label": "Anonymous usage statistics",
@@ -377,7 +384,8 @@
     "copyFile": "Copy file",
     "copyPath": "Copy path",
     "toggleSettings": "Open or close settings",
-    "space": "Space"
+    "space": "Space",
+    "revealWin": "Show in Explorer"
   },
   "toast": {
     "copied": "Copied",
@@ -385,7 +393,8 @@
     "saved": "Saved",
     "resetDone": "Reset to defaults",
     "opened": "Revealed in Finder",
-    "indexStarted": "Rebuilding index"
+    "indexStarted": "Rebuilding index",
+    "openedWin": "Shown in Explorer"
   },
   "typeFilterBar": {
     "showSidebar": "Filters",
@@ -694,6 +703,19 @@
     "chatScopedNote": "Chat databases (.db), encrypted image and voice blocks (.dat/.silk), and sync indexes (.idx/.sync) are hidden in chat directories; received files, images and videos keep their original extensions and remain searchable."
   },
   "changelog": [
+    {
+      "status": "Windows version added",
+      "groups": [
+        {
+          "title": "Added",
+          "items": [
+            "Windows 10 / 11 (64-bit) is now supported, with the same search, filters, index scope, chat files, tray, global shortcuts and settings as macOS; Windows requires the WebView2 Runtime",
+            "Windows excludes system folders and AppData by default, while chat files are let in per-app for WeChat, QQ, WeCom, Feishu and DingTalk",
+            "Reveal in Explorer from the context menu; default global shortcut is Ctrl+Space"
+          ]
+        }
+      ]
+    },
     {
       "status": "Excluded folders list scrolls inside its card",
       "groups": [

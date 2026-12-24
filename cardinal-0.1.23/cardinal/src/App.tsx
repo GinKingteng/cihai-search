@@ -1,4 +1,5 @@
 import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { isWindowsPlatform } from './utils/platform';
 import type { ChangeEvent, CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import './App.css';
 import './focus.css';
@@ -216,7 +217,7 @@ function App() {
   // 文件夹栏的「视觉收起」：收起后筛选仍然生效，只有关掉「按文件夹」才取消筛选
   const [folderPaneCollapsed, setFolderPaneCollapsed] = useState(false);
   const { favorites, addFavorite, removeFavorite, isFavorite } = useFolderFavorites();
-  const [volumeName, setVolumeName] = useState('Macintosh HD');
+  const [volumeName, setVolumeName] = useState(isWindowsPlatform() ? 'C:' : 'Macintosh HD');
 
   const focusSearchInput = useCallback(() => {
     requestAnimationFrame(() => {
@@ -437,10 +438,10 @@ function App() {
       });
   }, []);
 
-  // ⌘, 开关设置（macOS 惯例）
+  // 主修饰键 + , 开关设置（macOS ⌘, / Windows Ctrl+,）
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.metaKey && event.key === ',') {
+      if ((isWindowsPlatform() ? event.ctrlKey : event.metaKey) && event.key === ',') {
         event.preventDefault();
         if (isPreferencesOpen) {
           closePreferences();

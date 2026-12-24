@@ -9,6 +9,7 @@ import { notify } from '../lib/toast';
 import { reportUsageAction } from '../lib/usage';
 import { openResultPath } from '../utils/openResultPath';
 import { splitPath } from '../utils/path';
+import { isWindowsPlatform } from '../utils/platform';
 
 type UseContextMenuResult = {
   showContextMenu: (event: ReactMouseEvent<HTMLElement>, targetPaths: string[]) => void;
@@ -62,14 +63,14 @@ export function useContextMenu(
         },
         {
           id: 'context_menu.open_in_finder',
-          label: t('contextMenu.revealInFinder'),
-          shortcut: '⌘R',
+          label: t(isWindowsPlatform() ? 'contextMenu.revealInFinderWin' : 'contextMenu.revealInFinder'),
+          shortcut: isWindowsPlatform() ? 'Ctrl+R' : '⌘R',
           action: () => {
             reportUsageAction('reveal', { source: 'context_menu' });
             targetPaths.forEach((itemPath) => {
               void invoke('open_in_finder', { path: itemPath });
             });
-            notify(t('toast.opened'));
+            notify(t(isWindowsPlatform() ? 'toast.openedWin' : 'toast.opened'));
           },
         },
         { id: 'sep-copy', label: '', separator: true },

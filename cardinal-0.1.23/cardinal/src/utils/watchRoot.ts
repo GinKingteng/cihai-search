@@ -2,7 +2,9 @@ export const isPathInputValid = (input: string): boolean => {
   const trimmed = input.trim();
   if (trimmed.length === 0) return false;
   if (trimmed.startsWith('/')) return true;
-  return trimmed === '~' || trimmed.startsWith('~/');
+  if (/^[A-Za-z]:[\\/]/.test(trimmed)) return true;
+  if (/^\\\\[^\\]+\\[^\\]+/.test(trimmed)) return true;
+  return trimmed === '~' || trimmed.startsWith('~/') || trimmed.startsWith('~\\');
 };
 
 type WatchRootValidation = {

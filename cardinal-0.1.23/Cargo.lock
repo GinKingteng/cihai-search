@@ -142,6 +142,7 @@ dependencies = [
  "objc2-core-services",
  "tempfile",
  "tracing-subscriber",
+ "windows-sys",
 ]
 
 [[package]]

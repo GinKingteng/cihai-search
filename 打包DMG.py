@@ -11,7 +11,7 @@ import subprocess
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "磁海拾贝"
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 ARCH = "arm64"
 APP_PATH = os.path.join("/Applications", APP_NAME + ".app")
 OUT_DIR = os.path.join(BASE, "产物")

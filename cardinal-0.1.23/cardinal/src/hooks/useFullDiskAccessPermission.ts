@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { checkFullDiskAccessPermission } from 'tauri-plugin-macos-permissions-api';
+import { isMacPlatform } from '../utils/platform';
 
 export type FullDiskAccessStatus = 'granted' | 'denied';
 
@@ -15,10 +16,15 @@ type UseFullDiskAccessPermissionResult = {
 // Centralise macOS Full Disk Access state so App.tsx stays focused on UI concerns.
 export function useFullDiskAccessPermission(): UseFullDiskAccessPermissionResult {
   const [status, setStatus] = useState<FullDiskAccessStatus>('granted');
-  const [isChecking, setIsChecking] = useState(true);
+  const [isChecking, setIsChecking] = useState(isMacPlatform());
   const hasLoggedPermissionStatusRef = useRef(false);
 
   const refreshStatus = useCallback(async () => {
+    if (!isMacPlatform()) {
+      setStatus('granted');
+      setIsChecking(false);
+      return;
+    }
     setIsChecking(true);
     try {
       const authorized = await checkFullDiskAccessPermission();
@@ -42,7 +48,7 @@ export function useFullDiskAccessPermission(): UseFullDiskAccessPermissionResult
   // 没授权时每 1.5 秒自动查一次：用户在系统设置里拨开开关，这里就能自己继续，
   // 不用再回来点按钮。
   useEffect(() => {
-    if (status !== 'denied') {
+    if (!isMacPlatform() || status !== 'denied') {
       return;
     }
     const timer = window.setInterval(() => {
