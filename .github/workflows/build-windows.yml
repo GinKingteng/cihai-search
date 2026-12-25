@@ -1,0 +1,56 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-windows.yml'
+      - 'cardinal-0.1.23/cardinal/src-tauri/**'
+      - 'cardinal-0.1.23/cardinal/src/**'
+      - 'cardinal-0.1.23/cardinal/package.json'
+      - 'cardinal-0.1.23/cardinal/package-lock.json'
+
+jobs:
+  windows-nsis:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cardinal-0.1.23/cardinal/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        working-directory: cardinal-0.1.23/cardinal
+        run: npm ci
+      - name: Build NSIS installer
+        working-directory: cardinal-0.1.23/cardinal
+        run: npm run tauri -- build --bundles nsis
+      - name: Smoke test installer on Windows
+        working-directory: cardinal-0.1.23/cardinal
+        run: |
+          $installer = Get-ChildItem -Path 'src-tauri/target/release/bundle/nsis/*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'NSIS installer not found' }
+          Write-Output "installer: $($installer.FullName) ($($installer.Length) bytes)"
+          Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
+          $app = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter '磁海拾贝.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw 'installed executable not found under LOCALAPPDATA' }
+          Write-Output "installed exe: $($app.FullName)"
+          $shortcut = Get-ChildItem -Path $env:APPDATA -Recurse -Filter '*磁海拾贝*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 3
+          $shortcut | ForEach-Object { Write-Output "shortcut: $($_.FullName)" }
+          if (-not $shortcut) { throw 'Start menu / desktop shortcut not found' }
+          $p = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { throw "app exited early with code $($p.ExitCode)" }
+          Write-Output "app running: pid $($p.Id)"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cihai-windows-installer
+          path: cardinal-0.1.23/cardinal/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
