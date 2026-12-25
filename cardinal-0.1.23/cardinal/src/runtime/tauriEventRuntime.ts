@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Event as TauriEvent, UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -27,6 +28,7 @@ export type WindowDragDropEvent = TauriEvent<DragDropEvent>;
 
 const statusBarUpdateListeners = new Set<Listener<StatusBarUpdatePayload>>();
 const lifecycleStateListeners = new Set<Listener<AppLifecycleStatus>>();
+let latestLifecycleState: AppLifecycleStatus | null = null;
 const quickLaunchListeners = new Set<Listener<void>>();
 const fsEventsBatchListeners = new Set<Listener<RecentEventPayload[]>>();
 const iconUpdateListeners = new Set<Listener<readonly IconUpdatePayload[]>>();
@@ -107,6 +109,7 @@ export const initializeTauriEventRuntime = (): Promise<void> => {
       listen<AppLifecycleStatus>('app_lifecycle_state', (event) => {
         const status = event.payload;
         if (!status) return;
+        latestLifecycleState = status;
         emit(lifecycleStateListeners, status);
       }).catch((error) => {
         console.error('Failed to register app_lifecycle_state listener', error);
@@ -147,6 +150,18 @@ export const initializeTauriEventRuntime = (): Promise<void> => {
     ];
 
     await Promise.allSettled(setupTasks);
+    // Some platforms finish the initial scan while listeners are still being
+    // registered; re-read the authoritative state after listeners are live so
+    // a missed `app_lifecycle_state` event cannot leave the UI stuck indexing.
+    try {
+      const status = await invoke<AppLifecycleStatus>('get_app_status');
+      if (status) {
+        latestLifecycleState = status;
+        emit(lifecycleStateListeners, status);
+      }
+    } catch (error) {
+      console.error('Failed to refresh app lifecycle status:', error);
+    }
   })();
 
   return initPromise;
@@ -161,7 +176,11 @@ export const subscribeStatusBarUpdate = (
 
 export const subscribeLifecycleState = (listener: Listener<AppLifecycleStatus>): UnlistenFn => {
   void initializeTauriEventRuntime();
-  return subscribe(lifecycleStateListeners, listener);
+  const unlisten = subscribe(lifecycleStateListeners, listener);
+  if (latestLifecycleState) {
+    listener(latestLifecycleState);
+  }
+  return unlisten;
 };
 
 export const subscribeQuickLaunch = (listener: () => void): UnlistenFn => {

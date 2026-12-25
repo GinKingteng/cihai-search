@@ -104,7 +104,17 @@ fn watch_loop(
     handle_slot: Arc<AtomicIsize>,
 ) {
     let root_path = PathBuf::from(&root);
-    let root_wide = wide(&root_path);
+    let win_root = PathBuf::from(root.replace('/', "\\"));
+    let root_wide = wide(&win_root);
+    let send_history_done = || -> bool {
+        sender
+            .send(vec![FsEvent {
+                path: root_path.clone(),
+                flag: EventFlag::HistoryDone,
+                id: crate::current_event_id(),
+            }])
+            .is_ok()
+    };
     let handle = unsafe {
         CreateFileW(
             root_wide.as_ptr(),
@@ -117,6 +127,11 @@ fn watch_loop(
         )
     };
     if handle == INVALID_HANDLE_VALUE || handle.is_null() {
+        // Without HistoryDone the UI would stay in "indexing" forever even
+        // though the initial scan has already completed. Mark initial history
+        // ready (search works; live updates are simply unavailable) and log.
+        eprintln!("[cardinal] failed to open watch root for live updates: {root}");
+        let _ = send_history_done();
         return;
     }
     handle_slot.store(handle as isize, Ordering::SeqCst);
@@ -128,14 +143,7 @@ fn watch_loop(
     // The app waits for HistoryDone before it treats the initial scan as ready.
     // ReadDirectoryChangesW has no history replay, so emit it once the directory
     // handle is open and live events are about to be read.
-    if sender
-        .send(vec![FsEvent {
-            path: root_path.clone(),
-            flag: EventFlag::HistoryDone,
-            id: crate::current_event_id(),
-        }])
-        .is_err()
-    {
+    if !send_history_done() {
         unsafe { CloseHandle(handle) };
         return;
     }
@@ -208,4 +216,26 @@ fn watch_loop(
     }
     handle_slot.store(0, Ordering::SeqCst);
     unsafe { CloseHandle(handle); }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_root_still_signals_history_done() {
+        let (_dev, watcher) = EventWatcher::spawn(
+            "Q:\\__cardinal_missing_root__".to_string(),
+            0,
+            0.0,
+            Vec::new().into_boxed_slice(),
+        );
+        let events = watcher
+            .recv_timeout(Duration::from_secs(3))
+            .expect("HistoryDone must be sent even if the watch root cannot be opened");
+        assert!(
+            events.iter().any(|event| matches!(event.flag, EventFlag::HistoryDone)),
+            "expected HistoryDone, got {events:?}"
+        );
+    }
 }

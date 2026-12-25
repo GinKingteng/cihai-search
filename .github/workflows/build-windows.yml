@@ -9,6 +9,8 @@ on:
       - 'cardinal-0.1.23/cardinal/src/**'
       - 'cardinal-0.1.23/cardinal/package.json'
       - 'cardinal-0.1.23/cardinal/package-lock.json'
+      - 'cardinal-0.1.23/cardinal-sdk/**'
+      - 'cardinal-0.1.23/fswalk/**'
 
 jobs:
   windows-nsis:
@@ -25,6 +27,11 @@ jobs:
           cache: npm
           cache-dependency-path: cardinal-0.1.23/cardinal/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
+      - name: Run core Rust regression tests
+        working-directory: cardinal-0.1.23
+        run: |
+          cargo test -p fswalk
+          cargo test -p cardinal-sdk invalid_root_still_signals_history_done
       - name: Install frontend dependencies
         working-directory: cardinal-0.1.23/cardinal
         run: npm ci

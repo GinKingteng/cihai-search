@@ -659,7 +659,26 @@ pub fn walk_it<F: Fn() -> bool + Send + Sync>(walk_data: &WalkData<'_, F>) -> Op
     })
 }
 
+/// On Windows a directory junction/reparse point is reported as a directory by
+/// `DirEntry::file_type()`. `symlink_metadata()` does not follow it, so the
+/// FILE_ATTRIBUTE_REPARSE_POINT bit reliably identifies junctions and symlinks.
+#[cfg(target_os = "windows")]
+fn is_windows_reparse_dir(entry: &std::fs::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    entry
+        .path()
+        .symlink_metadata()
+        .map(|meta| (meta.file_attributes() & 0x400) != 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_windows_reparse_dir(_entry: &std::fs::DirEntry) -> bool {
+    false
+}
+
 /// Note: this function will create a Node for the given path even if it's
+
 /// missing or inaccessible, but the metadata will be None in that case.
 fn walk<F: Fn() -> bool + Send + Sync>(path: &Path, walk_data: &WalkData<'_, F>) -> Option<Node> {
     let metadata = metadata_of_path(path);
@@ -685,9 +704,13 @@ fn walk<F: Fn() -> bool + Send + Sync>(path: &Path, walk_data: &WalkData<'_, F>)
                                 {
                                     return None;
                                 }
-                                // doesn't traverse symlink
+                                // Never traverse symlinks or Windows reparse points (junctions).
+                                // Windows profiles contain compatibility junctions such as
+                                // `Application Data` / `Local Settings`; following them can loop.
                                 if let Ok(data) = entry.file_type() {
-                                    if data.is_dir() {
+                                    let is_dir = data.is_dir();
+                                    let should_traverse = is_dir && !data.is_symlink() && !is_windows_reparse_dir(entry);
+                                    if should_traverse {
                                         walk(&path, walk_data)
                                     } else {
                                         walk_data.num_files.fetch_add(1, Ordering::Relaxed);
@@ -945,7 +968,36 @@ mod tests {
         );
     }
 
-    // ── should_ignore tests (prefix-based matching) ──────────────────────
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn test_walk_skips_windows_junction_loop() {
+        let tmp = TempDir::new("fswalk_junction").unwrap();
+        let root = tmp.path();
+        fs::create_dir(root.join("real")).unwrap();
+        fs::File::create(root.join("real/file.txt")).unwrap();
+        let link = root.join("loop");
+        let status = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(root)
+            .status()
+            .unwrap();
+        assert!(status.success(), "failed to create directory junction");
+        let walk_data = WalkData::simple(root, true);
+        let node = walk_it(&walk_data).expect("walk should terminate despite junction loop");
+        let root_node = node_for_path(&node, root);
+        assert!(root_node.children.iter().any(|c| &*c.name == "real"));
+        fn depth(n: &Node) -> usize {
+            1 + n.children.iter().map(depth).max().unwrap_or(0)
+        }
+        assert!(depth(root_node) <= 6, "junction loop must not be traversed");
+        if let Some(junction) = root_node.children.iter().find(|c| &*c.name == "loop") {
+            assert!(junction.children.is_empty());
+        }
+        let _ = fs::remove_dir(&link);
+    }
+
+    // ── should_ignore tests (prefix-based matching) ─────────────────────
 
     #[test]
     fn should_ignore_exact_match() {
