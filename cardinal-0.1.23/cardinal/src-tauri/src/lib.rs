@@ -175,6 +175,13 @@ pub fn run() -> Result<()> {
         .build(tauri::generate_context!())
         .expect("error while running tauri application");
 
+    // Windows 不需要 Tauri 默认的应用菜单栏（编辑/视图/窗口/帮助），
+    // 窗口顶部只保留系统标题栏（软件名称、最小化、最大化、关闭）。
+    #[cfg(target_os = "windows")]
+    if let Err(err) = app.handle().remove_menu() {
+        warn!("Failed to remove Windows default menu: {err}");
+    }
+
     // 匿名使用统计 v2：恢复离线队列、入队本次启动的 launch + active_start，并启动上报线程。
     usage::initialize(&app.handle().to_owned());
 
