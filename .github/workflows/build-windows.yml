@@ -38,10 +38,17 @@ jobs:
           if (-not $installer) { throw 'NSIS installer not found' }
           Write-Output "installer: $($installer.FullName) ($($installer.Length) bytes)"
           Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
-          $app = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter '磁海拾贝.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $app) { throw 'installed executable not found under LOCALAPPDATA' }
+          Start-Sleep -Seconds 3
+          $candidates = Get-ChildItem -Path $env:LOCALAPPDATA -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '磁海拾贝|cihai|cardinal|MacFileSearch' -and $_.FullName -notmatch '\\(Microsoft|Packages|Temp)\\' }
+          $candidates | Select-Object -First 10 | ForEach-Object { Write-Output "candidate exe: $($_.FullName)" }
+          $app = $candidates | Where-Object { $_.Name -eq '磁海拾贝.exe' } | Select-Object -First 1
+          if (-not $app) {
+            Get-ChildItem -Path $env:LOCALAPPDATA -Directory | ForEach-Object { Write-Output "LOCALAPPDATA dir: $($_.Name)" }
+            throw 'installed executable not found under LOCALAPPDATA'
+          }
           Write-Output "installed exe: $($app.FullName)"
-          $shortcut = Get-ChildItem -Path $env:APPDATA -Recurse -Filter '*磁海拾贝*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 3
+          $shortDirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))
+          $shortcut = $shortDirs | ForEach-Object { if (Test-Path $_) { Get-ChildItem -Path $_ -Recurse -Filter '*磁海拾贝*.lnk' -ErrorAction SilentlyContinue } } | Select-Object -First 3
           $shortcut | ForEach-Object { Write-Output "shortcut: $($_.FullName)" }
           if (-not $shortcut) { throw 'Start menu / desktop shortcut not found' }
           $p = Start-Process -FilePath $app.FullName -PassThru
