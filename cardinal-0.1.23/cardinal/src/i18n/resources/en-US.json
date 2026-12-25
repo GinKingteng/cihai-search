@@ -704,6 +704,17 @@
   },
   "changelog": [
     {
+      "status": "File type icons",
+      "groups": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Windows: search results now show the matching file type icon for Word, PDF, images, folders and other file types; common icons are cached so scrolling stays smooth"
+          ]
+        }
+      ]
+    },
+    {
       "status": "Windows version added",
       "groups": [
         {

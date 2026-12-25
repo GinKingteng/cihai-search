@@ -11,6 +11,7 @@ on:
       - 'cardinal-0.1.23/cardinal/package-lock.json'
       - 'cardinal-0.1.23/cardinal-sdk/**'
       - 'cardinal-0.1.23/fswalk/**'
+      - 'cardinal-0.1.23/fs-icon/**'
 
 jobs:
   windows-nsis:
@@ -31,6 +32,7 @@ jobs:
         working-directory: cardinal-0.1.23
         run: |
           cargo test -p fswalk
+          cargo test -p fs-icon
           cargo test -p cardinal-sdk invalid_root_still_signals_history_done
       - name: Install frontend dependencies
         working-directory: cardinal-0.1.23/cardinal
