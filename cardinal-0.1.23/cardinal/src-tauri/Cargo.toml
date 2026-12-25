@@ -51,6 +51,8 @@ camino = "1.2.1"
 default = []
 # https://v2.tauri.app/develop/debug/#enable-devtools-feature
 dev = ["tauri/devtools"]
+# 发布构建必须启用，否则 Tauri 会按开发模式加载 http://localhost:1420
+custom-protocol = ["tauri/custom-protocol"]
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
