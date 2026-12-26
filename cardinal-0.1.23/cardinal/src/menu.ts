@@ -23,6 +23,9 @@ export function initializeAppMenu(): Promise<void> {
 }
 
 async function buildAppMenu(): Promise<void> {
+  // 语言切换也会触发菜单重建；Windows 同样不能创建。
+  if (isWindowsPlatform()) return;
+
   // 菜单里的应用名使用本地化名称（en: Cihai / zh: 磁海拾贝），不用 Tauri productName（内部名 MacFileSearch）。
   const name = i18n.t('app.name');
   const aboutItem = await PredefinedMenuItem.new({

@@ -60,6 +60,12 @@ describe('应用菜单', () => {
     try {
       const mod = await import('../menu');
       await mod.initializeAppMenu();
+      // 切换语言后会触发语言变化监听，也不能重新创建菜单
+      const i18n = (await import('../i18n/config')).default;
+      await i18n.changeLanguage('en-US');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await i18n.changeLanguage('zh-CN');
+      await new Promise((resolve) => setTimeout(resolve, 20));
     } finally {
       vi.unstubAllGlobals();
     }
