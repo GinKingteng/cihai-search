@@ -3,12 +3,18 @@ import { Menu, MenuItem, PredefinedMenuItem, Submenu } from '@tauri-apps/api/men
 import { openUrl } from '@tauri-apps/plugin-opener';
 import i18n from './i18n/config';
 import { openPreferences } from './utils/openPreferences';
+import { isWindowsPlatform } from './utils/platform';
 
 const HELP_UPDATES_URL = 'https://www.jianqingteng.com/qingtengfang/app/cihai/download?c=cihai';
 
 let menuInitPromise: Promise<void> | null = null;
 
 export function initializeAppMenu(): Promise<void> {
+  // Windows 没有系统菜单栏位置；Tauri 的 setAsAppMenu 会在窗口标题栏下方
+  // 创建一条原生菜单栏（磁海拾贝/编辑/视图/窗口/帮助），与 macOS 的顶栏体验不一致。
+  // Windows 不创建应用菜单；复制、粘贴、全屏等由 WebView 自身和快捷键处理。
+  if (isWindowsPlatform()) return Promise.resolve();
+
   if (!menuInitPromise) {
     scheduleMenuBuild();
   }

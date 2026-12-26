@@ -54,6 +54,18 @@ describe('应用菜单', () => {
     await i18n.changeLanguage('zh-CN');
   });
 
+  it('Windows 不创建应用菜单，避免窗口标题栏下方出现 Edit/View/Window/Help 菜单栏', async () => {
+    vi.resetModules();
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32' });
+    try {
+      const mod = await import('../menu');
+      await mod.initializeAppMenu();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(hoisted.lastMenu).toBeNull();
+  });
+
   it('中英文菜单使用本地化应用名，获取更新打开官网下载页', async () => {
     const i18n = (await import('../i18n/config')).default;
     await i18n.changeLanguage('zh-CN');
