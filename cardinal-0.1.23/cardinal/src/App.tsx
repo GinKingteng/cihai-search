@@ -1,6 +1,7 @@
 import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { isWindowsPlatform } from './utils/platform';
 import { isRootPath } from './utils/path';
+import WindowsTitleBar from './components/WindowsTitleBar';
 import type { ChangeEvent, CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import './App.css';
 import './focus.css';
@@ -474,10 +475,15 @@ function App() {
   const resultsContainerClassName = `results-container${
     isSearchFocused ? ' results-container--search-focused' : ''
   }`;
+  const windowsChrome = isWindowsPlatform();
 
   return (
     <>
-      <main className="container" aria-hidden={showFullDiskAccessOverlay}>
+      {windowsChrome ? <WindowsTitleBar /> : null}
+      <main
+        className={windowsChrome ? 'container container--win-titlebar' : 'container'}
+        aria-hidden={showFullDiskAccessOverlay}
+      >
         <div className="toolbar-card">
         <div className="toolbar-card__top">
         <div className="toolbar-card__search" ref={toolbarTopRef}>

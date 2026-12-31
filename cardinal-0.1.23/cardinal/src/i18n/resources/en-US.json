@@ -709,7 +709,7 @@
         {
           "title": "Fixed",
           "items": [
-            "Windows: the window title bar now follows the app theme (light title bar for the light UI, dark for the dark UI); the window keeps only the system title bar and the Edit / View / Window / Help menu bar is no longer shown"
+            "Windows: the native title bar and the Edit / View / Window / Help menu bar are removed; the top of the window uses a custom title bar in the same color as the UI (app name on the left, minimize / maximize / close on the right), draggable with double-click to maximize, and content starts at the top of the window"
           ]
         },
         {
@@ -1240,5 +1240,11 @@
         }
       ]
     }
-  ]
+  ],
+  "windowControls": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  }
 }

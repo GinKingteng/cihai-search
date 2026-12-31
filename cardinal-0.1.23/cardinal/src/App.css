@@ -5850,3 +5850,91 @@ button:active:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+
+/* === Windows 自绘标题栏（无边框窗口，界面从窗口顶部开始） === */
+.win-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  background: #f7f9fd;
+  color: var(--color-text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.win-titlebar__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.win-titlebar__controls {
+  display: flex;
+  height: 100%;
+}
+
+.win-titlebar__button {
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-header);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+.win-titlebar__button:hover {
+  background: rgba(0, 0, 0, 0.07);
+  color: var(--color-text);
+}
+
+.win-titlebar__button:active {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.win-titlebar__button--close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.win-titlebar__button--close:active {
+  background: #f1707a;
+  color: #fff;
+}
+
+.win-titlebar__button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.container--win-titlebar {
+  height: calc(100vh - 36px);
+  margin-top: 36px;
+}
+
+:root[data-theme='dark'] .win-titlebar {
+  background: #141619;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .win-titlebar {
+    background: #141619;
+  }
+
+  :root:not([data-theme]) .win-titlebar__button:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--color-text);
+  }
+}
