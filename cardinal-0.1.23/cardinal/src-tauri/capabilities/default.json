@@ -21,6 +21,7 @@
     "core:window:allow-scale-factor",
     "core:window:allow-current-monitor",
     "core:window:allow-primary-monitor",
-    "core:window:allow-available-monitors"
+    "core:window:allow-available-monitors",
+    "core:window:allow-set-theme"
   ]
 }

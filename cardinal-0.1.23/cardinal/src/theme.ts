@@ -32,6 +32,19 @@ const clearStoredPreference = (): void => {
   window.localStorage.removeItem(THEME_STORAGE_KEY);
 };
 
+/// 原生标题栏跟随应用主题（Windows 上由 tao 设置 DWMWA_USE_IMMERSIVE_DARK_MODE，
+/// 避免界面选了浅色而系统是深色时标题栏仍是黑色）。只在 Tauri WebView 里调用。
+const syncNativeWindowTheme = (preference: ThemePreference): void => {
+  if (!isBrowser) return;
+  const internals = (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+  if (!internals) return;
+  void import('@tauri-apps/api/window')
+    .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(preference === 'system' ? null : preference))
+    .catch(() => {
+      // 原生标题栏同步失败不影响界面主题
+    });
+};
+
 const applyPreferenceToDocument = (preference: ThemePreference): void => {
   if (!isDocumentAvailable) {
     return;
@@ -42,10 +55,11 @@ const applyPreferenceToDocument = (preference: ThemePreference): void => {
 
   if (preference === 'system') {
     root.removeAttribute('data-theme');
-    return;
+  } else {
+    root.setAttribute('data-theme', preference);
   }
 
-  root.setAttribute('data-theme', preference);
+  syncNativeWindowTheme(preference);
 };
 
 export const getStoredThemePreference = (): ThemePreference => readStoredPreference();

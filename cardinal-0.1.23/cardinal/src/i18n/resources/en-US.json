@@ -709,7 +709,7 @@
         {
           "title": "Fixed",
           "items": [
-            "Windows: the window keeps only the system title bar; the Edit / View / Window / Help menu bar is no longer shown"
+            "Windows: the window title bar now follows the app theme (light title bar for the light UI, dark for the dark UI); the window keeps only the system title bar and the Edit / View / Window / Help menu bar is no longer shown"
           ]
         },
         {
