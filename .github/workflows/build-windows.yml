@@ -64,6 +64,45 @@ jobs:
           Start-Sleep -Seconds 8
           if ($p.HasExited) { throw "app exited early with code $($p.ExitCode)" }
           Write-Output "app running: pid $($p.Id)"
+          # 回归断言：窗口不得带原生菜单栏（编辑 / 视图 / 窗口 / 帮助）
+          $cs = @(
+            'using System;',
+            'using System.Collections.Generic;',
+            'using System.Runtime.InteropServices;',
+            'using System.Text;',
+            'public class WinMenuInfo { public long Hwnd; public string Title; public long Menu; }',
+            'public static class WinMenuCheck {',
+            '  delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);',
+            '  [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc cb, IntPtr lParam);',
+            '  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);',
+            '  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);',
+            '  [DllImport("user32.dll")] static extern IntPtr GetMenu(IntPtr hWnd);',
+            '  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder sb, int max);',
+            '  public static WinMenuInfo[] Inspect(int pid) {',
+            '    var list = new List<WinMenuInfo>();',
+            '    EnumWindows((h, l) => {',
+            '      uint wp; GetWindowThreadProcessId(h, out wp);',
+            '      if (wp == (uint)pid && IsWindowVisible(h)) {',
+            '        var sb = new StringBuilder(512); GetWindowText(h, sb, sb.Capacity);',
+            '        list.Add(new WinMenuInfo { Hwnd = h.ToInt64(), Title = sb.ToString(), Menu = GetMenu(h).ToInt64() });',
+            '      }',
+            '      return true;',
+            '    }, IntPtr.Zero);',
+            '    return list.ToArray();',
+            '  }',
+            '}'
+          ) -join "`n"
+          Add-Type -TypeDefinition $cs
+          $found = @()
+          for ($i = 0; $i -lt 15 -and $found.Count -eq 0; $i++) {
+            Start-Sleep -Seconds 2
+            $found = @([WinMenuCheck]::Inspect($p.Id))
+          }
+          if ($found.Count -eq 0) { throw 'no visible top-level window found for the app process' }
+          foreach ($w in $found) { Write-Output "window: hwnd=$($w.Hwnd) title='$($w.Title)' menu=$($w.Menu)" }
+          $withMenu = @($found | Where-Object { $_.Menu -ne 0 })
+          if ($withMenu.Count -gt 0) { throw "window menu bar still present on $($withMenu.Count) window(s)" }
+          Write-Output 'menu check: OK (no native window menu bar)'
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:

@@ -3,7 +3,7 @@
 """把已安装的「磁海拾贝」打成可直接发给朋友的 DMG。
 
 用法：先 python3 构建.py 装好，再 python3 打包DMG.py
-产物：产物/磁海拾贝-0.1.0-beta.1-arm64.dmg
+产物：产物/磁海拾贝-<版本>-arm64.dmg
 """
 import os
 import shutil
@@ -11,7 +11,10 @@ import subprocess
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 APP_NAME = "磁海拾贝"
-VERSION = "1.0.7"
+import re
+_APPINFO = os.path.join(BASE, "cardinal-0.1.23", "cardinal", "src", "constants", "appInfo.ts")
+_m = re.search(r"APP_VERSION\s*=\s*'([^']+)'", open(_APPINFO, encoding="utf-8").read())
+VERSION = _m.group(1) if _m else "1.0.8"
 ARCH = "arm64"
 APP_PATH = os.path.join("/Applications", APP_NAME + ".app")
 OUT_DIR = os.path.join(BASE, "产物")
@@ -43,8 +46,9 @@ NOTICE = f"""{APP_NAME} · 安装说明
 - 更多条件：位置、大小、修改时间。
 
 四、许可
-基于开源项目 Cardinal 0.1.23（MIT）改造，改造作者：剑青藤。
-许可全文在 App 内 Contents/Resources/LICENSE-Cardinal.txt 与 LICENSE-NOTICE.txt。
+本应用「磁海拾贝」自身以 PolyForm Noncommercial License 1.0.0 分发：个人与非商业用途免费，商业使用需另行获得作者授权。
+基于开源项目 Cardinal 0.1.23（MIT）改造，改造作者：剑青藤，上游 MIT 许可原文保留。
+许可全文在 App 内 Contents/Resources/LICENSE.txt、LICENSE-Cardinal.txt 与 LICENSE-NOTICE.txt。
 
 五、反馈
 用着不对的地方，把「设置 → 关于」里的版本号一起发过来。

@@ -102,18 +102,18 @@ def main():
             shutil.copy2(loader_src, loader)
     for name, src in (
         ("LICENSE-Cardinal.txt", REPO / "LICENSE"),
+        ("LICENSE.txt", BASE / "LICENSE"),
         ("LICENSE-NOTICE.txt", BASE / "许可与第三方声明.txt"),
     ):
-        if (PKG_DIR / name).exists() or src.is_file():
-            if not (PKG_DIR / name).exists():
-                shutil.copy2(src, PKG_DIR / name)
+        if src.is_file():
+            shutil.copy2(src, PKG_DIR / name)
     if not (PKG_DIR / "安装说明.txt").is_file():
         raise SystemExit("缺少 .pkg-win/安装说明.txt")
 
     print("4/4 打包 zip")
     OUT_DIR.mkdir(exist_ok=True)
     zip_path = OUT_DIR / f"cihai-{version}-win-x64.zip"
-    files = ["LICENSE-Cardinal.txt", "LICENSE-NOTICE.txt", "WebView2Loader.dll", "安装说明.txt", "磁海拾贝.exe"]
+    files = ["LICENSE-Cardinal.txt", "LICENSE.txt", "LICENSE-NOTICE.txt", "WebView2Loader.dll", "安装说明.txt", "磁海拾贝.exe"]
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name in files:
             z.write(PKG_DIR / name, name)

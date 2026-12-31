@@ -1,5 +1,18 @@
 # 更新日志
 
+## 1.0.8
+
+<sub>2027-01-01</sub>
+
+**修复**
+
+- Windows 版窗口只保留系统标题栏，不再显示「编辑 / 视图 / 窗口 / 帮助」菜单栏
+
+**变更**
+
+- 许可协议更新为 PolyForm Noncommercial License 1.0.0（个人与非商业用途免费，商业使用需另行获得作者授权）；上游 Cardinal 0.1.23 的 MIT 许可原文继续保留
+- 应用内「关于」页只显示版本号与发布日期，更新许可说明；安装包内附带 LICENSE.txt、LICENSE-Cardinal.txt 与 LICENSE-NOTICE.txt
+
 ## 1.0.7
 
 <sub>2026-12-26</sub>

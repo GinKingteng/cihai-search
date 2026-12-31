@@ -85,10 +85,11 @@ def rename_and_sign(target):
         if run(["/usr/libexec/PlistBuddy", "-c", "Print :%s" % key, plist]).returncode != 0:
             run(["/usr/libexec/PlistBuddy", "-c", "Add :%s string %s" % (key, val), plist])
 
-    # 许可文本随包分发（MIT 要求保留声明）
+    # 许可文本随包分发：上游 MIT 原文、本应用 PolyForm 许可与第三方声明
     res_dir = os.path.join(app, "Contents", "Resources")
     os.makedirs(res_dir, exist_ok=True)
     for src, dst in ((os.path.join(REPO, "LICENSE"), "LICENSE-Cardinal.txt"),
+                     (os.path.join(BASE, "LICENSE"), "LICENSE.txt"),
                      (os.path.join(BASE, "许可与第三方声明.txt"), "LICENSE-NOTICE.txt")):
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(res_dir, dst))

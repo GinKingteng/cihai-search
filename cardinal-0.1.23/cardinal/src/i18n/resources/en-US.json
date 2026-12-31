@@ -229,11 +229,11 @@
       "update": "Updates",
       "feedback": "Feedback",
       "dataHint": "The index and settings stay on this Mac: {{dir}}. The app includes anonymous usage statistics to understand how versions and features are used.",
-      "versionLine": "{{version}} · pre-release · released {{date}}",
+      "versionLine": "{{version}} · released {{date}}",
       "featuresText": "Searches file names, extensions and paths across local disks; filters by type and suffix; supports exclusion, location, size and modification date; frequently used conditions can be saved as \"My filters\" and reordered by dragging.",
-      "versionText": "{{version}} (pre-release, features may still change)",
+      "versionText": "{{version}}",
       "upstreamText": "Based on {{upstream}} ({{license}}), modified for this app",
-      "licenseText": "{{license}}: commercial use, modification and redistribution allowed; keep the copyright notice and license text when redistributing. The full text ships with the app (Contents/Resources/LICENSE-*).",
+      "licenseText": "{{license}}: free for personal and noncommercial use; commercial use requires a separate license from the author. The full license texts ship with the app (LICENSE.txt, LICENSE-Cardinal.txt and LICENSE-NOTICE.txt).",
       "requirementsText": "Apple Silicon (M1/M2/M3/M4) · macOS 13 or later · Full Disk Access required",
       "feedbackText": "Include the version number when reporting: {{version}}",
       "checkUpdate": "Check for updates",
@@ -703,6 +703,24 @@
     "chatScopedNote": "Chat databases (.db), encrypted image and voice blocks (.dat/.silk), and sync indexes (.idx/.sync) are hidden in chat directories; received files, images and videos keep their original extensions and remain searchable."
   },
   "changelog": [
+    {
+      "status": "Release 1.0.8",
+      "groups": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Windows: the window keeps only the system title bar; the Edit / View / Window / Help menu bar is no longer shown"
+          ]
+        },
+        {
+          "title": "Changed",
+          "items": [
+            "License updated to PolyForm Noncommercial License 1.0.0 (free for personal and noncommercial use; commercial use requires a license); the upstream Cardinal 0.1.23 MIT license text is kept",
+            "The About page now shows only the version number and release date, the license description is updated, and the installer now ships LICENSE.txt, LICENSE-Cardinal.txt and LICENSE-NOTICE.txt"
+          ]
+        }
+      ]
+    },
     {
       "status": "File type icons",
       "groups": [

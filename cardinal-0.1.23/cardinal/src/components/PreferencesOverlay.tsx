@@ -51,6 +51,7 @@ import {
   APP_LICENSE,
   APP_RELEASE_DATE,
   APP_UPSTREAM,
+  APP_UPSTREAM_LICENSE,
   APP_VERSION,
 } from '../constants/appInfo';
 
@@ -1275,7 +1276,7 @@ export function PreferencesOverlay({
                   <div className="about-row">
                     <span className="about-row__label">{t('preferences.about.upstream')}</span>
                     <span className="about-row__value">
-                      {t('preferences.about.upstreamText', { upstream: APP_UPSTREAM, license: APP_LICENSE })}
+                      {t('preferences.about.upstreamText', { upstream: APP_UPSTREAM, license: APP_UPSTREAM_LICENSE })}
                     </span>
                   </div>
                   <div className="about-row">

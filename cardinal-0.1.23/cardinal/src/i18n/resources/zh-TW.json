@@ -216,7 +216,7 @@
       "released": "发布时间",
       "author": "改造作者",
       "upstream": "上游项目",
-      "license": "开源协议",
+      "license": "許可協議",
       "requirements": "运行要求",
       "dataLocation": "数据位置",
       "officialSite": "官網",
@@ -224,11 +224,11 @@
       "update": "更新",
       "feedback": "问题反馈",
       "dataHint": "索引与配置存在本机：{{dir}}。应用内含匿名使用统计，用于了解版本与功能的使用情况。",
-      "versionLine": "{{version}} · 非正式版 · {{date}} 发布",
+      "versionLine": "{{version}} · {{date}} 發布",
       "featuresText": "本地全盘搜索文件名、扩展名、路径；按类型与后缀精确筛选；支持排除、位置、大小、修改时间等条件；常用条件可存为「我的筛选」并拖动排序。",
-      "versionText": "{{version}}（非正式版，功能仍可能变动）",
+      "versionText": "{{version}}",
       "upstreamText": "{{upstream}}（{{license}} 许可），本应用为其改造版本",
-      "licenseText": "{{license}}：允许商用、修改与再分发；分发时需保留版权声明与许可文本。许可全文随应用附带（Contents/Resources/LICENSE-*）。",
+      "licenseText": "{{license}}：個人與非商業用途免費；商業使用需另行取得作者授權。許可全文隨應用附帶（LICENSE.txt、LICENSE-Cardinal.txt、LICENSE-NOTICE.txt）。",
       "requirementsText": "Apple Silicon（M1/M2/M3/M4）· macOS 13 及以上 · 需要授予「完全磁盘访问」",
       "feedbackText": "把这里的版本号一起发过来，便于定位：{{version}}",
       "checkUpdate": "检查更新",
@@ -690,6 +690,24 @@
     "chatScopedNote": "聊天记录数据库（.db）、加密图片与语音块（.dat/.silk）、同步索引（.idx/.sync）在聊天目录里屏蔽；收到的文件、图片、视频保留原扩展名，照样能搜到。"
   },
   "changelog": [
+    {
+      "status": "正式版 1.0.8",
+      "groups": [
+        {
+          "title": "修復",
+          "items": [
+            "Windows 版視窗只保留系統標題列，不再顯示「編輯 / 檢視 / 視窗 / 說明」選單列"
+          ]
+        },
+        {
+          "title": "變更",
+          "items": [
+            "授權協議更新為 PolyForm Noncommercial License 1.0.0（個人與非商業用途免費，商業使用需另行取得作者授權）；上游 Cardinal 0.1.23 的 MIT 授權原文繼續保留",
+            "「關於」頁只顯示版本號與發布日期，更新授權說明；安裝包內附帶 LICENSE.txt、LICENSE-Cardinal.txt 與 LICENSE-NOTICE.txt"
+          ]
+        }
+      ]
+    },
     {
       "status": "已排除資料夾列表改為卡片內捲動",
       "groups": [

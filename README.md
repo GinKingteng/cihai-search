@@ -31,7 +31,7 @@ Everything for Windows is fast because it keeps an index. Spotlight is not a fil
 
 **[macOS build (Apple Silicon, macOS 12+)]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/en/app/cihai?c=gh)
 
-Version `0.1.0-beta.13`, 7.4 MB.
+Version `1.0.8`, 7.6 MB.
 
 > This build is **not signed with an Apple Developer certificate**. On first launch, macOS may refuse to open it. Open System Settings → Privacy & Security, then click **Open Anyway** next to the Cihai warning. You only need to do this once.
 
@@ -85,4 +85,6 @@ The upstream license is preserved at [cardinal-0.1.23/LICENSE](cardinal-0.1.23/L
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The Cihai modifications are licensed under the **PolyForm Noncommercial License 1.0.0** (full text in [LICENSE](LICENSE)): free for personal, research and other noncommercial use; **commercial use requires a separate license from the author**. Commercial licensing: <verify@jianqingteng.com>.
+
+The upstream Cardinal 0.1.23 code remains under MIT; its license text is preserved at [cardinal-0.1.23/LICENSE](cardinal-0.1.23/LICENSE). Releases published earlier were distributed under the MIT License; the rights already granted for those releases are not affected.

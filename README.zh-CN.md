@@ -31,7 +31,7 @@ Windows 上的 Everything 快，是因为它维护索引。Mac 自带的聚焦�
 
 **[macOS 版本（Apple Silicon，macOS 12 及以上）]** — [www.jianqingteng.com/qingtengfang/app/cihai](https://www.jianqingteng.com/qingtengfang/app/cihai?c=gh)
 
-当前版本 `0.1.0-beta.13`，7.4 MB。
+当前版本 `1.0.8`，7.6 MB。
 
 > 这个包**没有用 Apple 开发者证书签名**，首次打开时 macOS 可能拦下来。去「系统设置 → 隐私与安全性」，在磁海拾贝那一行点「仍要打开」。只需要点一次。
 
@@ -85,4 +85,6 @@ npm test               # vitest，310 个测试
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+磁海拾贝自身的修改与分发采用 **PolyForm Noncommercial License 1.0.0**（全文见 [LICENSE](LICENSE)）：个人、学习与研究等非商业用途免费；商业使用需另行获得作者授权（联系：verify@jianqingteng.com）。
+
+上游 Cardinal 0.1.23 的代码仍按 MIT 许可；其许可原文保留在 [cardinal-0.1.23/LICENSE](cardinal-0.1.23/LICENSE)。此前已发布的版本按当时的 MIT 许可分发，其已授予的权利不受本许可影响。
