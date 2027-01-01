@@ -88,6 +88,15 @@ jobs:
           '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out WinRect rect);',
           '  [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);',
           '  public static long WindowStyle(long hwnd) { return GetWindowLongPtr64(new IntPtr(hwnd), -16).ToInt64(); }',
+          '  public struct WinPoint { public int X; public int Y; }',
+          '  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out WinRect rect);',
+          '  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref WinPoint pt);',
+          '  public static int ClientTopGap(long hwnd) {',
+          '    var wr = new WinRect(); var cr = new WinRect(); var pt = new WinPoint();',
+          '    IntPtr h = new IntPtr(hwnd);',
+          '    GetWindowRect(h, out wr); GetClientRect(h, out cr); ClientToScreen(h, ref pt);',
+          '    return pt.Y - wr.Top;',
+          '  }',
           '  public static WinMenuInfo[] Inspect(int pid) {',
             '    var list = new List<WinMenuInfo>();',
             '    EnumWindows((h, l) => {',
@@ -115,12 +124,6 @@ jobs:
           Write-Output 'menu check: OK (no native window menu bar)'
           $mainWin = $found | Where-Object { $_.Title -like '*磁海拾贝*' } | Select-Object -First 1
           if (-not $mainWin) { $mainWin = $found[0] }
-          $winStyle = [WinMenuCheck]::WindowStyle($mainWin.Hwnd)
-          # WS_CAPTION = WS_BORDER(0x00800000) | WS_DLGFRAME(0x00400000) = 0x00C00000
-          if (($winStyle -band 0x00C00000) -ne 0) {
-            throw ("native title bar/caption still present after upgrade state (GWL_STYLE=0x{0:X})" -f $winStyle)
-          }
-          Write-Output ("titlebar check: OK (no native title bar/caption, GWL_STYLE=0x{0:X})" -f $winStyle)
           # 窗口截图留证（尽力而为；无法截图不影响结果）
           try {
             $rect = New-Object WinRect
@@ -146,6 +149,17 @@ jobs:
           } catch {
             Write-Output "window screenshot skipped: $_"
           }
+          # 回归断言：窗口不得带原生标题栏。
+          # 注意：tao 的无边框窗口在 GWL_STYLE 里仍保留 WS_CAPTION 位（靠 WM_NCCALCSIZE 隐藏标题栏），
+          # 所以不能用 WS_CAPTION 判断。改为测客户区顶部到窗口顶部的间距：
+          # 无边框时整个窗口都是客户区（Win11 顶部内缩约 1px），带原生标题栏时约 30px 以上。
+          $winStyle = [WinMenuCheck]::WindowStyle($mainWin.Hwnd)
+          $topGap = [WinMenuCheck]::ClientTopGap($mainWin.Hwnd)
+          Write-Output ("window style=0x{0:X} (informational), client top gap={1}px" -f $winStyle, $topGap)
+          if ($topGap -gt 8) {
+            throw ("native title bar present after upgrade state: client area starts {0}px below window top (expected <= 8px for borderless)" -f $topGap)
+          }
+          Write-Output ("titlebar check: OK (borderless client area, top gap={0}px)" -f $topGap)
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
