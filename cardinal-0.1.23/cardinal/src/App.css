@@ -5906,6 +5906,29 @@ button:active:not(:disabled) {
   margin-top: 36px;
 }
 
+/* Windows：窗口 transparent + shadow:false，圆角由 CSS 做（DWM 圆角对无阴影无边框窗口不生效）。
+   标题栏负责上圆角，主内容区负责下圆角；窗口最大化时取消圆角。 */
+html.platform-windows,
+html.platform-windows body {
+  background: transparent;
+}
+
+.platform-windows .win-titlebar {
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+
+.platform-windows .container--win-titlebar {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+  overflow: hidden;
+}
+
+.platform-windows.win-maximized .win-titlebar,
+.platform-windows.win-maximized .container--win-titlebar {
+  border-radius: 0;
+}
+
 :root[data-theme='dark'] .win-titlebar {
   background: #141619;
 }

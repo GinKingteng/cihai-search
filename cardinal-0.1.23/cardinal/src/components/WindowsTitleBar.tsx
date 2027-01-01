@@ -40,6 +40,13 @@ const WindowsTitleBar = (): React.JSX.Element => {
     };
   }, []);
 
+  // 最大化时窗口占满屏幕，不应保留圆角（透明窗口的圆角由 CSS 控制）。
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('win-maximized', maximized);
+    return () => root.classList.remove('win-maximized');
+  }, [maximized]);
+
   const run = (action: (win: ReturnType<typeof getCurrentWindow>) => Promise<void>) => () => {
     try {
       void action(getCurrentWindow()).catch(() => {});

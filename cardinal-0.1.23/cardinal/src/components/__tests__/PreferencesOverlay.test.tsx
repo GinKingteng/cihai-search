@@ -619,4 +619,24 @@ describe('PreferencesOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
     await waitFor(() => expect(screen.getByText('检查失败：网络连接失败，请检查网络后重试。')).toBeInTheDocument());
   });
+
+  it('设置页内容区任意位置滚轮都能滚动（不依赖指针落在滚动条上）', () => {
+    const { container } = render(<PreferencesOverlay {...baseProps} />);
+    const content = container.querySelector('.preferences-page__content') as HTMLDivElement;
+    expect(content).not.toBeNull();
+    let top = 0;
+    Object.defineProperty(content, 'scrollHeight', { configurable: true, value: 1200 });
+    Object.defineProperty(content, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(content, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+    });
+    const wheel = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+    content.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(top).toBe(120);
+  });
 });

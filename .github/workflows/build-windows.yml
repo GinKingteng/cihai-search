@@ -124,7 +124,9 @@ jobs:
           Write-Output 'menu check: OK (no native window menu bar)'
           $mainWin = $found | Where-Object { $_.Title -like '*磁海拾贝*' } | Select-Object -First 1
           if (-not $mainWin) { $mainWin = $found[0] }
-          # 窗口截图留证（尽力而为；无法截图不影响结果）
+          # 窗口截图留证（截图失败只跳过截图；像素断言在 try/catch 之外，失败必须让 CI 红）
+          $shotPath = Join-Path $PWD 'src-tauri/target/release/bundle/nsis/window-preview.png'
+          Remove-Item -Force -ErrorAction SilentlyContinue $shotPath
           try {
             $rect = New-Object WinRect
             if ([WinMenuCheck]::GetWindowRect([IntPtr]$mainWin.Hwnd, [ref]$rect)) {
@@ -135,30 +137,10 @@ jobs:
                 $bmp = New-Object System.Drawing.Bitmap($rw, $rh)
                 $gfx = [System.Drawing.Graphics]::FromImage($bmp)
                 $gfx.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
-                $shotPath = Join-Path $PWD 'src-tauri/target/release/bundle/nsis/window-preview.png'
                 $bmp.Save($shotPath, [System.Drawing.Imaging.ImageFormat]::Png)
                 $gfx.Dispose()
                 $bmp.Dispose()
                 Write-Output "window screenshot: $shotPath"
-                # 回归断言：Tauri 在 Windows 上 decorations:false + shadow:true 会在窗口顶部/边缘留 1px 黑线。
-                # 自绘标题栏占顶部 36px 且底色均匀，采样同一列 (200,0) 与 (200,10)：若顶部是黑边则亮度很低。
-                $chk = [System.Drawing.Bitmap]::FromFile($shotPath)
-                $pxTop = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), 0)
-                $pxIn = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), [Math]::Min(10, $chk.Height - 1))
-                $pxCorner = $chk.GetPixel(0, 0)
-                $pxInner = $chk.GetPixel([Math]::Min(30, $chk.Width - 1), [Math]::Min(30, $chk.Height - 1))
-                $chk.Dispose()
-                $cornerDist = [Math]::Abs($pxCorner.R - $pxInner.R) + [Math]::Abs($pxCorner.G - $pxInner.G) + [Math]::Abs($pxCorner.B - $pxInner.B)
-                Write-Output ("corner pixel check: corner=({0},{1},{2}) inner=({3},{4},{5}) dist={6}" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B, $cornerDist)
-                if ($cornerDist -lt 20) {
-                  throw ("window corners are not rounded: corner RGB=({0},{1},{2}) equals titlebar RGB=({3},{4},{5})" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B)
-                }
-                $lumTop = 0.299 * $pxTop.R + 0.587 * $pxTop.G + 0.114 * $pxTop.B
-                $lumIn = 0.299 * $pxIn.R + 0.587 * $pxIn.G + 0.114 * $pxIn.B
-                Write-Output ("border pixel check: top=({0},{1},{2}) inside=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
-                if (($lumIn - $lumTop) -gt 40) {
-                  throw ("black border line at window top: top RGB=({0},{1},{2}) vs titlebar RGB=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
-                }
               } else {
                 Write-Output "window screenshot skipped: tiny window $rw x $rh"
               }
@@ -167,6 +149,28 @@ jobs:
             }
           } catch {
             Write-Output "window screenshot skipped: $_"
+          }
+          if (Test-Path $shotPath) {
+            Add-Type -AssemblyName System.Drawing
+            $chk = [System.Drawing.Bitmap]::FromFile($shotPath)
+            $pxTop = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), 0)
+            $pxIn = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), [Math]::Min(10, $chk.Height - 1))
+            $pxCorner = $chk.GetPixel(0, 0)
+            $pxInner = $chk.GetPixel([Math]::Min(30, $chk.Width - 1), [Math]::Min(30, $chk.Height - 1))
+            $chk.Dispose()
+            # 顶部黑线回归：自绘标题栏顶行与标题栏内部同色，否则视为黑边
+            $lumTop = 0.299 * $pxTop.R + 0.587 * $pxTop.G + 0.114 * $pxTop.B
+            $lumIn = 0.299 * $pxIn.R + 0.587 * $pxIn.G + 0.114 * $pxIn.B
+            Write-Output ("border pixel check: top=({0},{1},{2}) inside=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
+            if (($lumIn - $lumTop) -gt 40) {
+              throw ("black border line at window top: top RGB=({0},{1},{2}) vs titlebar RGB=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
+            }
+            # 圆角回归：透明圆角处应露出桌面，与标题栏内部颜色明显不同
+            $cornerDist = [Math]::Abs($pxCorner.R - $pxInner.R) + [Math]::Abs($pxCorner.G - $pxInner.G) + [Math]::Abs($pxCorner.B - $pxInner.B)
+            Write-Output ("corner pixel check: corner=({0},{1},{2}) inner=({3},{4},{5}) dist={6}" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B, $cornerDist)
+            if ($cornerDist -lt 20) {
+              throw ("window corners are not rounded: corner RGB=({0},{1},{2}) equals titlebar RGB=({3},{4},{5})" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B)
+            }
           }
           # 回归断言：窗口不得带原生标题栏。
           # 注意：tao 的无边框窗口在 GWL_STYLE 里仍保留 WS_CAPTION 位（靠 WM_NCCALCSIZE 隐藏标题栏），

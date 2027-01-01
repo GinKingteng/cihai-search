@@ -7,6 +7,11 @@ import { initializeTauriEventRuntime } from './runtime/tauriEventRuntime';
 import { initializeGlobalShortcuts } from './utils/globalShortcuts';
 import { initializeThemePreference } from './theme';
 import { initializeUsageTracking } from './lib/usage';
+import { isWindowsPlatform } from './utils/platform';
+
+if (isWindowsPlatform()) {
+  document.documentElement.classList.add('platform-windows');
+}
 
 initializeThemePreference();
 void initializeGlobalShortcuts();
