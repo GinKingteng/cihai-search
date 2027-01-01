@@ -209,7 +209,7 @@ pub fn run() -> Result<()> {
         let preference: i32 = DWMWCP_ROUND;
         let result = unsafe {
             DwmSetWindowAttribute(
-                hwnd,
+                hwnd.0,
                 DWMWA_WINDOW_CORNER_PREFERENCE as u32,
                 (&preference as *const i32).cast(),
                 std::mem::size_of::<i32>() as u32,
