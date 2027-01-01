@@ -197,6 +197,29 @@ pub fn run() -> Result<()> {
         warn!("Failed to remove Windows default menu: {err}");
     }
 
+    // Windows 11：给无边框窗口加系统圆角（Windows 10 会忽略该属性）。
+    // 系统阴影已在 tauri.windows.conf.json 关闭（否则无边框窗口顶部会有一条 1px 黑线）。
+    #[cfg(target_os = "windows")]
+    if let Some(window) = app.get_webview_window("main")
+        && let Ok(hwnd) = window.hwnd()
+    {
+        use windows_sys::Win32::Graphics::Dwm::{
+            DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmSetWindowAttribute,
+        };
+        let preference: i32 = DWMWCP_ROUND;
+        let result = unsafe {
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+                (&preference as *const i32).cast(),
+                std::mem::size_of::<i32>() as u32,
+            )
+        };
+        if result < 0 {
+            warn!("Failed to enable DWM rounded corners: HRESULT {result}");
+        }
+    }
+
     // 匿名使用统计 v2：恢复离线队列、入队本次启动的 launch + active_start，并启动上报线程。
     usage::initialize(&app.handle().to_owned());
 

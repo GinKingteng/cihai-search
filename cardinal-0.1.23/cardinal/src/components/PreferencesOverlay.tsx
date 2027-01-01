@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
@@ -184,6 +184,7 @@ export function PreferencesOverlay({
   const localizedChangelog = t('changelog', { returnObjects: true }) as unknown as ChangelogLocalizedEntry[];
   const changelogList = Array.isArray(localizedChangelog) ? localizedChangelog : [];
   const [section, setSection] = useState<SectionKey>('general');
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const [usageEnabled, setUsageEnabledState] = useState(true);
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'uptodate' | 'available' | 'error'>('idle');
   const [latestVersion, setLatestVersion] = useState('');
@@ -576,6 +577,38 @@ export function PreferencesOverlay({
     }
   }, []);
 
+  // 设置页内容区的滚轮兜底：Windows（WebView2）上滚轮事件不应只落在滚动条上才生效。
+  // 外层 .preferences-page__content 是唯一滚动容器；若指针在内部真正还能滚的列表/文本框上，
+  // 先让内层原生滚动；否则把纵向滚轮增量转成内容区的 scrollTop。
+  useEffect(() => {
+    if (!open) return;
+    const el = contentRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent): void => {
+      if (event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      let node = event.target as HTMLElement | null;
+      while (node && node !== el) {
+        const style = window.getComputedStyle(node);
+        const oy = style.overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 1) {
+          const canScrollDown = node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+          const canScrollUp = node.scrollTop > 0;
+          if ((event.deltaY > 0 && canScrollDown) || (event.deltaY < 0 && canScrollUp)) return;
+        }
+        node = node.parentElement;
+      }
+      if (el.scrollHeight <= el.clientHeight + 1) return;
+      let delta = event.deltaY;
+      if (event.deltaMode === 1) delta *= 16;
+      else if (event.deltaMode === 2) delta *= el.clientHeight;
+      if (!delta) return;
+      event.preventDefault();
+      el.scrollTop = Math.max(0, Math.min(el.scrollHeight - el.clientHeight, el.scrollTop + delta));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [open]);
+
   if (!open) {
     return null;
   }
@@ -642,7 +675,7 @@ export function PreferencesOverlay({
           ))}
         </nav>
 
-        <div className="preferences-page__content">
+        <div className="preferences-page__content" ref={contentRef}>
           {section === 'general' ? (
             <section className="preferences-section" aria-label={t('preferences.sections.general')}>
               <div className="preferences-row">

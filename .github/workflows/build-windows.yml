@@ -145,7 +145,14 @@ jobs:
                 $chk = [System.Drawing.Bitmap]::FromFile($shotPath)
                 $pxTop = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), 0)
                 $pxIn = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), [Math]::Min(10, $chk.Height - 1))
+                $pxCorner = $chk.GetPixel(0, 0)
+                $pxInner = $chk.GetPixel([Math]::Min(30, $chk.Width - 1), [Math]::Min(30, $chk.Height - 1))
                 $chk.Dispose()
+                $cornerDist = [Math]::Abs($pxCorner.R - $pxInner.R) + [Math]::Abs($pxCorner.G - $pxInner.G) + [Math]::Abs($pxCorner.B - $pxInner.B)
+                Write-Output ("corner pixel check: corner=({0},{1},{2}) inner=({3},{4},{5}) dist={6}" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B, $cornerDist)
+                if ($cornerDist -lt 20) {
+                  throw ("window corners are not rounded: corner RGB=({0},{1},{2}) equals titlebar RGB=({3},{4},{5})" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxInner.R, $pxInner.G, $pxInner.B)
+                }
                 $lumTop = 0.299 * $pxTop.R + 0.587 * $pxTop.G + 0.114 * $pxTop.B
                 $lumIn = 0.299 * $pxIn.R + 0.587 * $pxIn.G + 0.114 * $pxIn.B
                 Write-Output ("border pixel check: top=({0},{1},{2}) inside=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
