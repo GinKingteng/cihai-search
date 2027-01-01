@@ -140,6 +140,18 @@ jobs:
                 $gfx.Dispose()
                 $bmp.Dispose()
                 Write-Output "window screenshot: $shotPath"
+                # 回归断言：Tauri 在 Windows 上 decorations:false + shadow:true 会在窗口顶部/边缘留 1px 黑线。
+                # 自绘标题栏占顶部 36px 且底色均匀，采样同一列 (200,0) 与 (200,10)：若顶部是黑边则亮度很低。
+                $chk = [System.Drawing.Bitmap]::FromFile($shotPath)
+                $pxTop = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), 0)
+                $pxIn = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), [Math]::Min(10, $chk.Height - 1))
+                $chk.Dispose()
+                $lumTop = 0.299 * $pxTop.R + 0.587 * $pxTop.G + 0.114 * $pxTop.B
+                $lumIn = 0.299 * $pxIn.R + 0.587 * $pxIn.G + 0.114 * $pxIn.B
+                Write-Output ("border pixel check: top=({0},{1},{2}) inside=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
+                if (($lumIn - $lumTop) -gt 40) {
+                  throw ("black border line at window top: top RGB=({0},{1},{2}) vs titlebar RGB=({3},{4},{5})" -f $pxTop.R, $pxTop.G, $pxTop.B, $pxIn.R, $pxIn.G, $pxIn.B)
+                }
               } else {
                 Write-Output "window screenshot skipped: tiny window $rw x $rh"
               }
