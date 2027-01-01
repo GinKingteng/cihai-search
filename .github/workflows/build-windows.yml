@@ -134,9 +134,11 @@ jobs:
               $rh = $rect.Bottom - $rect.Top
               if ($rw -gt 100 -and $rh -gt 100) {
                 Add-Type -AssemblyName System.Drawing
-                $bmp = New-Object System.Drawing.Bitmap($rw, $rh)
+                # 截图向外扩 16px，便于比对圆角缺口与窗口外桌面颜色（验证圆角处确实透明露出桌面）
+                $pad = 16
+                $bmp = New-Object System.Drawing.Bitmap(($rw + 2 * $pad), ($rh + 2 * $pad))
                 $gfx = [System.Drawing.Graphics]::FromImage($bmp)
-                $gfx.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bmp.Size)
+                $gfx.CopyFromScreen(($rect.Left - $pad), ($rect.Top - $pad), 0, 0, $bmp.Size)
                 $bmp.Save($shotPath, [System.Drawing.Imaging.ImageFormat]::Png)
                 $gfx.Dispose()
                 $bmp.Dispose()
@@ -153,11 +155,18 @@ jobs:
           if (Test-Path $shotPath) {
             Add-Type -AssemblyName System.Drawing
             $chk = [System.Drawing.Bitmap]::FromFile($shotPath)
-            $pxTop = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), 0)
-            $pxIn = $chk.GetPixel([Math]::Min(200, $chk.Width - 1), [Math]::Min(10, $chk.Height - 1))
-            $pxCorner = $chk.GetPixel(0, 0)
-            $pxInner = $chk.GetPixel([Math]::Min(30, $chk.Width - 1), [Math]::Min(30, $chk.Height - 1))
+            $pad = 16
+            $pxTop = $chk.GetPixel([Math]::Min($pad + 200, $chk.Width - 1), $pad)
+            $pxIn = $chk.GetPixel([Math]::Min($pad + 200, $chk.Width - 1), [Math]::Min($pad + 10, $chk.Height - 1))
+            $pxCorner = $chk.GetPixel($pad, $pad)
+            $pxInner = $chk.GetPixel([Math]::Min($pad + 30, $chk.Width - 1), [Math]::Min($pad + 30, $chk.Height - 1))
+            $pxOutside = $chk.GetPixel([Math]::Max(0, $pad - 3), [Math]::Max(0, $pad - 3))
             $chk.Dispose()
+            $transDist = [Math]::Abs($pxCorner.R - $pxOutside.R) + [Math]::Abs($pxCorner.G - $pxOutside.G) + [Math]::Abs($pxCorner.B - $pxOutside.B)
+            Write-Output ("corner transparency check: corner=({0},{1},{2}) outside=({3},{4},{5}) dist={6}" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxOutside.R, $pxOutside.G, $pxOutside.B, $transDist)
+            if ($transDist -gt 12) {
+              throw ("window corner is not transparent desktop: corner RGB=({0},{1},{2}) vs outside desktop RGB=({3},{4},{5})" -f $pxCorner.R, $pxCorner.G, $pxCorner.B, $pxOutside.R, $pxOutside.G, $pxOutside.B)
+            }
             # 顶部黑线回归：自绘标题栏顶行与标题栏内部同色，否则视为黑边
             $lumTop = 0.299 * $pxTop.R + 0.587 * $pxTop.G + 0.114 * $pxTop.B
             $lumIn = 0.299 * $pxIn.R + 0.587 * $pxIn.G + 0.114 * $pxIn.B
