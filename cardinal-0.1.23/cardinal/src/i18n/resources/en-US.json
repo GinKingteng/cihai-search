@@ -704,6 +704,17 @@
   },
   "changelog": [
     {
+      "status": "Release 1.0.9",
+      "groups": [
+        {
+          "title": "Fixed",
+          "items": [
+            "Windows: thin black line around the borderless window — the system window shadow is disabled, so no dark line appears at the top or edges; stale window-state decoration flags are no longer restored, so upgrades keep the borderless custom title bar"
+          ]
+        }
+      ]
+    },
+    {
       "status": "Release 1.0.8",
       "groups": [
         {
