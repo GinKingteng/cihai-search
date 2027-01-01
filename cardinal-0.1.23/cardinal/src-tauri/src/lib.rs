@@ -96,7 +96,22 @@ pub fn run() -> Result<()> {
         builder = builder.plugin(tauri_plugin_macos_permissions::init());
     }
     builder = builder
-        .plugin(tauri_plugin_window_state::Builder::new().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags({
+                    let mut flags = tauri_plugin_window_state::StateFlags::all();
+                    // Windows 版使用 decorations:false + 自绘标题栏。旧版本保存的窗口状态里
+                    // 有 "decorated": true，窗口状态插件默认会在启动时恢复它，覆盖无边框配置，
+                    // 升级后顶部会重新出现原生标题栏。Windows 不再保存/恢复 decorations；
+                    // 位置、大小、最大化等其余状态照旧。macOS 保持原行为，不受这里影响。
+                    #[cfg(target_os = "windows")]
+                    {
+                        flags.remove(tauri_plugin_window_state::StateFlags::DECORATIONS);
+                    }
+                    flags
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(move |window, event| {
             if window.label() != "main" {
